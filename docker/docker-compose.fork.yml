@@ -1,0 +1,47 @@
+# Build and run THIS fork (boulder47/filestash) for local testing.
+#
+#   docker compose -f docker/docker-compose.fork.yml up --build
+#
+# NOTE: docker/Dockerfile clones the repo *inside* the image, so the build args
+# below select the fork + branch — it does NOT use your local working tree.
+# Push your branch first, then build. To test a different branch, override
+# GIT_BRANCH (e.g. `--build-arg` or edit below).
+#
+# Optional: a throwaway SMB server to exercise SMB-1/SMB-2 without touching the
+# real NAS. It is off by default; start it with:
+#
+#   docker compose -f docker/docker-compose.fork.yml --profile smbtest up --build
+#
+# then in Filestash connect a Samba backend to host `samba`, user `test`,
+# password `testpass`, share `share`. See docs/TESTING.md.
+
+services:
+  app:
+    container_name: filestash-fork
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        GIT_REPO: https://github.com/boulder47/filestash
+        GIT_BRANCH: master
+    restart: unless-stopped
+    ports:
+      - "8334:8334"
+    volumes:
+      - filestash_state:/app/data/state/
+
+  # Optional local SMB target (profile "smbtest"). Image config may need tweaking
+  # for your platform; the real validation target is your NAS.
+  samba:
+    image: dperson/samba
+    profiles: ["smbtest"]
+    container_name: filestash-smbtest
+    command: -p -u "test;testpass" -s "share;/share;yes;no;no;test"
+    volumes:
+      - samba_share:/share
+    ports:
+      - "1445:445"
+
+volumes:
+  filestash_state: {}
+  samba_share: {}
