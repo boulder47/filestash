@@ -48,16 +48,6 @@ export function getDeps({ getPassword = nop }) {
                     hasStorage: (name, field = null) => !!backendSpecs[name] && (field === null ? true : !!backendSpecs[name][field]),
                     hasAuth: (name) => !!authSpecs[name]
                 }),
-            }, {
-                name_success: "Enterprise Support: active",
-                name_failure: "Enterprise Support: no",
-                pass: constant.license !== "agpl",
-                message: createElement("<i>Need guaranteed response times? Upgrade to a support plan with 9x5 or 24x7 coverage and SLAs</i>"),
-            }, {
-                name_success: "Enterprise License: active",
-                name_failure: "You're on the AGPL version",
-                pass: constant.license !== "agpl",
-                message: createElement("<i>Upgrade to Filestash enterprise for production usage in a commercial environment</i>"),
             }
         ])),
     );
