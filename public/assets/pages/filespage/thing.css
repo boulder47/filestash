@@ -69,7 +69,7 @@
     font-variant-numeric: tabular-nums;
 }
 .component_thing .component_checkbox {
-    opacity: 0;
+    opacity: 1; /* always visible so selection is discoverable (was hover-only) */
     z-index: 2;
     position: absolute;
     transition: 0.15s ease-out all;
