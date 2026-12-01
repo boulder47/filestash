@@ -25,6 +25,10 @@ services:
         GIT_REPO: https://github.com/boulder47/filestash
         GIT_BRANCH: master
     restart: unless-stopped
+    environment:
+      # Fix the SMB host once here, in the backend/deployment, so it is never
+      # entered at login (when set, it overrides the login/attribute-mapping host).
+      - SAMBA_HOST=nas.blueflame47
     ports:
       - "8334:8334"
     volumes:
