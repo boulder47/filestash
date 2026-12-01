@@ -38,11 +38,12 @@ Feature ideas are distilled from [`sambee-app/sambee`](https://github.com/sambee
 - **Data:** `audit(id, ts, user_hash, action, connection, path, from_path, size, request_id)`.
 - **Risks:** path privacy (store under the same secret scheme; allow path hashing); volume (enforce retention).
 
-### SEC-2 — Generic OIDC / OAuth2 auth · `AuthenticationMiddleware(id, IAuthentication)` · **M**
-- **What:** standards OIDC login (auth-code + PKCE), claim→attribute mapping into `attribute_mapping` (so it composes with the samba backend exactly like `passthrough`).
-- **Why:** upstream only has LDAP/WordPress/passthrough; OIDC is the most-requested SSO and unblocks Entra/Keycloak/Okta.
-- **Approach:** implement `Setup()/EntryPoint()/Callback()`; discovery doc + JWKS caching; map `preferred_username`/`email`/groups into the session map consumed by attribute mapping.
-- **Risks:** token/refresh handling; clock skew; keep all calls to the IdP only (documented host).
+### SEC-2 — Generic OIDC / OAuth2 auth · `plg_authenticate_openid` · **M** · ✅
+- **Done:** standards OIDC authorization-code flow with **PKCE (S256)** and ID-token verification. `Setup/EntryPoint/Callback`; OIDC discovery (`/.well-known/openid-configuration`) + JWKS fetch, both TTL-cached; ID token validated for signature (RS256/384/512 via JWKS), `iss`, `aud`, `exp`, and `nonce`. Claims (`sub`/`email`/`name`/`preferred_username`/`groups`/`roles`/…) are exposed to `attribute_mapping` exactly like `passthrough`, so it composes with the samba backend.
+- **State trick:** `Callback()` has no `*http.Request`, so the PKCE verifier/nonce/redirect_uri travel in an AES-GCM-encrypted `state` blob (the IdP only sees ciphertext), with an optional `redirect_url` override for reverse-proxy setups.
+- **Safety:** fully additive — inert unless an admin sets `identity_provider.type=openid`. No new direct deps (`golang-jwt/jwt/v5` + stdlib).
+- **Verified:** unit-tested — token validation (valid/expired/wrong iss/aud/nonce/signature), PKCE RFC 7636 vector, state round-trip, JWK→RSA, claim mapping. **Needs a live IdP (Keycloak/Entra/Okta) to validate the end-to-end flow.**
+- **Still open:** refresh-token handling; EC/ES256 keys (RSA only today).
 
 ### SEC-3 — Auth rate-limiting / lockout hardening · `Middleware` + review `plg_security_authlock` · **S–M**
 - **What:** per-identity + per-IP throttle and temporary lockout on repeated auth failures; audit the lockouts (ties to SEC-1).
