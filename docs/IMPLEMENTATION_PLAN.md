@@ -77,9 +77,9 @@ Feature ideas are distilled from [`sambee-app/sambee`](https://github.com/sambee
 - **Advisory by design:** adds endpoints only; it does **not** enforce at the storage layer, so it cannot block legitimate I/O (zero regression risk).
 - **Still open (UI):** wire the editor to acquire on open, heartbeat via `PUT`, release on close, and warn on conflict — a frontend task (RxJS SPA). Optional later: opt-in `Save` enforcement behind a default-off flag.
 
-### SMB-4 — Live directory monitoring → WebSocket push · `HttpEndpoint` (WS) + `directory_monitor` service · **L**
-- **What:** push "directory changed" events to the browser so listings update live for multiple users.
-- **Risks:** SMB change-notify support varies; fall back to TTL polling (SMB-2).
+### SMB-4 — Live directory monitoring → push · **L** · ✅ (already present, re-scoped)
+- **Finding:** Filestash already does this, via **SSE + an operation journal** rather than WebSocket. Every file op calls `journal.PublishFS`; `GET /api/files/watch` (`handler_watch.go`) streams mutation events for the session's storage to subscribers; and the frontend (`model_files.js`) opens an `EventSource` and live-refreshes the current directory when another client changes it. So multi-user live updates work end to end today.
+- **Remaining gap (optional follow-up):** this reflects changes made **through Filestash**, not ones made **directly on the SMB share** (another SMB client, the NAS itself) — those would need SMB change-notify fed into the journal. SMB change-notify support varies and is hard to validate without external writers; deferred as a deeper, SMB-specific add. SMB-2's cache is invalidated per-session on writes, which covers the common case.
 
 **Exit criteria:** measurable latency drop on repeat navigation; no cross-identity session reuse; safe concurrent editing.
 
