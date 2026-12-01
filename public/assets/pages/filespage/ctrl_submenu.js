@@ -24,7 +24,7 @@ import { clearCache } from "./cache.js";
 import { getPermission, calculatePermission } from "./model_acl.js";
 import { currentPath, extractPath } from "./helper.js";
 
-import { rm as rm$, mv as mv$ } from "./model_files.js";
+import { rm as rm$, mv as mv$, refresh } from "./model_files.js";
 import { rm as rmVL, mv as mvVL, withVirtualLayer } from "./model_virtual_layer.js";
 
 const modalOpt = {
@@ -85,10 +85,26 @@ function componentLeft(render, { $scroll, getSelectionLength$ }) {
         ? t("New Folder", null, "NEW_FOLDER::SHORT")
         : t("New Folder")}
             </button>
+            <button data-action="upload" title="${t("Upload")}"${toggleDependingOnPermission(currentPath(), "upload")}>
+                ${t("Upload")}
+            </button>
+            <button data-action="refresh" title="${t("Refresh")}">
+                ${t("Refresh")}
+            </button>
         `))),
         rxjs.mergeMap(($page) => rxjs.merge(
             onClick(qs($page, `[data-action="new-file"]`)).pipe(rxjs.mapTo("NEW_FILE")),
             onClick(qs($page, `[data-action="new-folder"]`)).pipe(rxjs.mapTo("NEW_FOLDER")),
+            // upload: trigger the existing (permission-gated) file input; emit nothing downstream
+            onClick(qs($page, `[data-action="upload"]`)).pipe(
+                rxjs.tap(() => { const $el = document.getElementById("mobilefileupload"); if ($el) $el.click(); }),
+                rxjs.filter(() => false),
+            ),
+            // refresh: reload the current listing; emit nothing downstream
+            onClick(qs($page, `[data-action="refresh"]`)).pipe(
+                rxjs.tap(() => refresh()),
+                rxjs.filter(() => false),
+            ),
         )),
         rxjs.mergeMap((actionName) => getAction$().pipe(
             rxjs.first(),
