@@ -45,9 +45,11 @@ Feature ideas are distilled from [`sambee-app/sambee`](https://github.com/sambee
 - **Verified:** unit-tested — token validation (valid/expired/wrong iss/aud/nonce/signature), PKCE RFC 7636 vector, state round-trip, JWK→RSA, claim mapping. **Needs a live IdP (Keycloak/Entra/Okta) to validate the end-to-end flow.**
 - **Still open:** refresh-token handling; EC/ES256 keys (RSA only today).
 
-### SEC-3 — Auth rate-limiting / lockout hardening · `Middleware` + review `plg_security_authlock` · **S–M**
-- **What:** per-identity + per-IP throttle and temporary lockout on repeated auth failures; audit the lockouts (ties to SEC-1).
-- **Approach:** extend/replace `plg_security_authlock`; sliding-window counter in an `AppCache`.
+### SEC-3 — Auth rate-limiting / lockout · `plg_security_ratelimit` · **S–M** · ✅
+- **Finding:** Filestash already has a *global* request rate limiter and `plg_security_authlock` (a global login kill-switch) — but nothing does **per-IP failed-login lockout**, the actual brute-force defense.
+- **Done:** a new `plg_security_ratelimit` middleware. On POST to the user/admin session endpoints it keys by client IP (left-most `X-Forwarded-For`, else peer): a 2xx clears the counter; a 4xx increments it over a sliding window, and after `auth_lockout_max` failures the IP is locked out for `auth_lockout_minutes` (429). Successful logins never count, so ordinary users are unaffected.
+- **Config:** `features.protection.auth_lockout` (default **on**), `auth_lockout_max` (10), `auth_lockout_minutes` (15).
+- **Verified:** limiter logic (lockout/reset/window/isolation) and helpers (auth-path match, client IP, status) unit-tested; links into the `fts5` binary.
 
 ### SEC-4 — Per-directory authorisation policy · `plg_authorisation_rules` · **M** · ✅
 - **Done:** an `IAuthorisation` plugin with a first-match-wins rule engine — rules of `{users, paths (prefix), actions (read/write/*), effect}` evaluated against the session user, the mapped action, and the path. `Ls` gates listability; the write methods gate capability flags, so a read-only rule yields a read-only view.
