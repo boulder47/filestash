@@ -115,6 +115,12 @@ func (smb Samba) probe() bool {
 }
 
 func (smb Samba) Init(params map[string]string, app *App) (IBackend, error) {
+	// Deployment-fixed host: when SAMBA_HOST is set it overrides whatever host
+	// arrives from the login form or attribute mapping, so the SMB server is
+	// configured once in the backend/deployment and never entered at login.
+	if h := os.Getenv("SAMBA_HOST"); h != "" {
+		params["host"] = h
+	}
 	if strings.HasPrefix(params["host"], "smb://") == false {
 		params["host"] = "smb://" + params["host"]
 	}
