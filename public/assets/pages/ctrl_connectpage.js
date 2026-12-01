@@ -4,14 +4,12 @@ import { qs } from "../lib/dom.js";
 import { CSS } from "../helpers/loader.js";
 
 import ctrlForm from "./connectpage/ctrl_form.js";
-import ctrlForkme from "./connectpage/ctrl_forkme.js";
 import ctrlPoweredby from "./connectpage/ctrl_poweredby.js";
 
 export default async function(render) {
     const $page = createElement(`
         <div class="component_page_connect">
             <style>${await CSS(import.meta.url, "ctrl_connectpage.css")}</style>
-            <div data-bind="component_forkme"></div>
             <div data-bind="centerthis" class="component_page_connection_form component_container" style="max-width:565px;">
                 <div data-bind="component_form"></div>
             </div>
@@ -20,8 +18,7 @@ export default async function(render) {
     `);
     render($page);
 
-    // feature1: forkme & poweredby button
-    ctrlForkme(createRender(qs($page, `[data-bind="component_forkme"]`)));
+    // feature1: poweredby button
     ctrlPoweredby(createRender(qs($page, `[data-bind="component_poweredby"]`)));
     await new Promise((done) => setTimeout(done, 250));
 

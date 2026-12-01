@@ -207,9 +207,11 @@ func (smb Samba) LoginForm() Form {
 				Value: "samba",
 			},
 			{
-				Name:        "host",
-				Type:        "text",
-				Placeholder: "Hostname",
+				// host is configured in the backend/connection settings (or
+				// provided by the identity-provider attribute mapping), not
+				// re-entered at every login.
+				Name: "host",
+				Type: "hidden",
 			},
 			{
 				Name:        "username",
