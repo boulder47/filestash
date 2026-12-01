@@ -16,6 +16,7 @@ import componentShare from "./modal_share.js";
 import componentTag from "./modal_tag.js";
 import componentRename from "./modal_rename.js";
 import componentDelete from "./modal_delete.js";
+import componentMove from "./modal_move.js";
 
 import { getSelection$, clearSelection, lengthSelection, expandSelection } from "./state_selection.js";
 import { getAction$, setAction } from "./state_newthing.js";
@@ -41,6 +42,23 @@ const mv = (from, to) => withVirtualLayer(
     mv$(from, to),
     mvVL(from, to),
 );
+
+// Prompt for a destination directory, then move every selected item into it.
+function moveSelection() {
+    const selection = expandSelection();
+    return rxjs.from(componentMove(createModal(modalOpt), currentPath())).pipe(rxjs.mergeMap((dest) => {
+        const d = dest.slice(-1) === "/" ? dest : dest + "/";
+        clearSelection();
+        return rxjs.merge(...selection.map(({ path }) => {
+            const name = basename(path.replace(new RegExp("/$"), ""));
+            let to = join(location.origin + d, name);
+            if (path.slice(-1) === "/" && to.slice(-1) !== "/") to += "/";
+            clearCache(path);
+            clearCache(to);
+            return mv(path, to);
+        }));
+    }));
+}
 
 export default async function(render) {
     const $page = createElement(`
@@ -132,6 +150,9 @@ function componentLeft(render, { $scroll, getSelectionLength$ }) {
             <button data-action="rename" title="${t("Rename")}"${toggleDependingOnPermission(currentPath(), "rename")}>
                 ${t("Rename")}
             </button>
+            <button data-action="move" title="${t("Move")}"${toggleDependingOnPermission(currentPath(), "move")}>
+                ${t("Move")}
+            </button>
             <button data-action="share" title="${t("Share")}" class="${(getConfig("enable_share") && !new URLSearchParams(location.search).has("share")) ? "" : "hidden"}">
                 ${t("Share")}
             </button>
@@ -174,6 +195,7 @@ function componentLeft(render, { $scroll, getSelectionLength$ }) {
                     return mv(path, newpath);
                 }));
             })),
+            onClick(qs($page, `[data-action="move"]`)).pipe(rxjs.mergeMap(() => moveSelection())),
             onClick(qs($page, `[data-action="delete"]`)).pipe(rxjs.mergeMap(() => {
                 const path = expandSelection()[0].path;
                 return rxjs.from(componentDelete(
@@ -198,6 +220,9 @@ function componentLeft(render, { $scroll, getSelectionLength$ }) {
             <button data-action="delete"${toggleDependingOnPermission(currentPath(), "delete")}>
                 ${t("Remove")}
             </button>
+            <button data-action="move" title="${t("Move")}"${toggleDependingOnPermission(currentPath(), "move")}>
+                ${t("Move")}
+            </button>
         `))),
         rxjs.mergeMap(($page) => rxjs.merge(
             onClick(qs($page, `[data-action="download"]`), { preventDefault: true }).pipe(rxjs.tap(($button) => {
@@ -213,6 +238,7 @@ function componentLeft(render, { $scroll, getSelectionLength$ }) {
                     return rm(...paths);
                 }));
             })),
+            onClick(qs($page, `[data-action="move"]`)).pipe(rxjs.mergeMap(() => moveSelection())),
         )),
     ));
 }
