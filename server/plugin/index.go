@@ -43,6 +43,7 @@ import (
 	_ "github.com/mickael-kerjean/filestash/server/plugin/plg_license"
 	_ "github.com/mickael-kerjean/filestash/server/plugin/plg_metadata_sqlite"
 	_ "github.com/mickael-kerjean/filestash/server/plugin/plg_search_stateless"
+	_ "github.com/mickael-kerjean/filestash/server/plugin/plg_security_ratelimit"
 	_ "github.com/mickael-kerjean/filestash/server/plugin/plg_security_scanner"
 	_ "github.com/mickael-kerjean/filestash/server/plugin/plg_security_svg"
 	_ "github.com/mickael-kerjean/filestash/server/plugin/plg_starter_http"
