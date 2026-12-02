@@ -368,3 +368,48 @@ span.CodeMirror-matchingtag {
 .dark-mode .CodeMirror .cm-org-url, .dark-mode .CodeMirror .cm-link, .dark-mode .CodeMirror .cm-org-image, .dark-mode .CodeMirror .cm-url {
     color: #ccaa8f !important;
 }
+
+/* UX-2: Markdown live-preview pane (toggled; shares the editor's flex slot) */
+.component_markdown_preview {
+    flex-grow: 1;
+    overflow: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 20px max(16px, calc((100% - 760px) / 2));
+    background: var(--bg-color, #f9f9fa);
+    color: var(--color, #343637);
+    line-height: 1.6;
+    word-wrap: break-word;
+}
+.component_markdown_preview h1,
+.component_markdown_preview h2,
+.component_markdown_preview h3 { line-height: 1.25; margin: 1.2em 0 0.5em; }
+.component_markdown_preview h1 { border-bottom: 1px solid var(--border, rgba(198,200,204,0.25)); padding-bottom: 0.2em; }
+.component_markdown_preview p { margin: 0 0 1em; }
+.component_markdown_preview code {
+    background: var(--border, rgba(198,200,204,0.25));
+    padding: 0.15em 0.35em;
+    border-radius: 3px;
+    font-size: 0.9em;
+}
+.component_markdown_preview pre {
+    background: var(--border, rgba(198,200,204,0.25));
+    padding: 12px 14px;
+    border-radius: 4px;
+    overflow: auto;
+}
+.component_markdown_preview pre code { background: none; padding: 0; }
+.component_markdown_preview blockquote {
+    margin: 0 0 1em;
+    padding: 0.2em 1em;
+    border-left: 3px solid var(--border, rgba(198,200,204,0.4));
+    opacity: 0.85;
+}
+.component_markdown_preview img { max-width: 100%; }
+.component_markdown_preview table { border-collapse: collapse; margin: 0 0 1em; display: block; overflow-x: auto; }
+.component_markdown_preview th,
+.component_markdown_preview td {
+    border: 1px solid var(--border, rgba(198,200,204,0.4));
+    padding: 6px 12px;
+    text-align: left;
+}
+.component_markdown_preview th { background: var(--border, rgba(198,200,204,0.2)); }
