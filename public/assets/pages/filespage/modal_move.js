@@ -6,16 +6,18 @@ import t from "../../locales/index.js";
 
 // Prompts for a destination directory and resolves to the entered path
 // (or never resolves if cancelled / unchanged). Mirrors modal_rename.js.
-export default function(render, currentDir) {
+// `label` lets the same picker serve Move and Copy ("Move to" / "Copy to").
+export default function(render, currentDir, label) {
+    label = label || t("Move to");
     return document.body.classList.contains("touch-yes")
-        ? renderMobile(render, currentDir)
-        : renderDesktop(render, currentDir);
+        ? renderMobile(render, currentDir, label)
+        : renderDesktop(render, currentDir, label);
 }
 
-function renderDesktop(render, currentDir) {
+function renderDesktop(render, currentDir, label) {
     const $modal = createElement(`
         <div>
-            <label for="modal-move-input">${t("Move to")}:</label>
+            <label for="modal-move-input">${label}:</label>
             <form style="margin-top: 10px;">
                 <input id="modal-move-input" class="component_input" type="text" autocomplete="off" value="">
                 <div class="modal-error-message"></div>
@@ -46,9 +48,9 @@ function renderDesktop(render, currentDir) {
     return ret.toPromise();
 }
 
-function renderMobile(_, currentDir) {
+function renderMobile(_, currentDir, label) {
     return new Promise((done) => {
-        const value = window.prompt(t("Move to"), currentDir);
+        const value = window.prompt(label, currentDir);
         if (!value || value === currentDir) {
             return;
         }
