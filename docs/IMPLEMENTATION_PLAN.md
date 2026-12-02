@@ -104,7 +104,7 @@ Feature ideas are distilled from [`sambee-app/sambee`](https://github.com/sambee
 
 | ID | Feature | Hook | Effort | Notes |
 |----|---------|------|--------|-------|
-| OPS-1 | Health dashboard (SMB reachability, disk, mem) | `HttpEndpoint` + back-office | M | ops signal for SMB outages |
+| OPS-1 | Health dashboard (disk, mem, runtime) | `plg_handler_health` | M ✅ | admin-only `/healthz/system` JSON; SMB-reachability probe + admin UI dialog deferred |
 | OPS-2 | Cross-connection copy/move | core/handlers | M | move between two shares/backends in one op |
 | OPS-3 | Recent files / recent directories | `Metadata` + widget | S | extend `plg_widget_recent` |
 | OPS-4 | Mobile-first UI polish + theming | `Static`/`CSS` | M | compact actions, drawer nav |
