@@ -20,12 +20,34 @@ Open <http://localhost:8334> and complete the one-time admin setup at `/admin`.
 > Push first, then build. To test another branch, edit `GIT_BRANCH` in
 > `docker/docker-compose.fork.yml` (default `master`).
 
+### Rebuilding to pick up new commits (important)
+
+The Dockerfile's `git clone` layer is **cached**, so a plain `up --build` can
+reuse stale code. Force a clean clone when you want the latest commits:
+
+```bash
+docker compose -f docker/docker-compose.fork.yml build --no-cache app
+docker compose -f docker/docker-compose.fork.yml up -d
+```
+
+Your config/state lives in an **external, pinned** volume
+(`docker_filestash_state`), so it is **not** touched by rebuilds and is **not**
+deleted by `docker compose down -v`. On a brand-new host, create it once before
+the first `up`:
+
+```bash
+docker volume create docker_filestash_state
+```
+
+After rebuilding, **hard-reload the browser** (Ctrl/Cmd+Shift+R) or use a
+private window — Filestash registers a service worker that caches the frontend.
+
 Equivalent plain build, if you prefer:
 
 ```bash
 docker build --build-arg GIT_REPO=https://github.com/boulder47/filestash \
   --build-arg GIT_BRANCH=master -f docker/Dockerfile -t filestash-fork docker/
-docker run --rm -p 8334:8334 -v filestash_state:/app/data/state filestash-fork
+docker run --rm -p 8334:8334 -v docker_filestash_state:/app/data/state filestash-fork
 ```
 
 ## Feature checks
