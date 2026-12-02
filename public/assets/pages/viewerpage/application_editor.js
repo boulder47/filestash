@@ -7,15 +7,17 @@ import { load as loadPlugin } from "../../model/plugin.js";
 import { createLoader } from "../../components/loader.js";
 import { createModal, MODAL_RIGHT_BUTTON } from "../../components/modal.js";
 import { loadCSS, loadJS } from "../../helpers/loader.js";
-import { extname } from "../../lib/path.js";
+import { extname, forwardURLParams } from "../../lib/path.js";
+import { navigate, toHref } from "../../lib/skeleton/router.js";
 import t from "../../locales/index.js";
 
 import ctrlError from "../ctrl_error.js";
 import ctrlDownloader, { init as initDownloader } from "./application_downloader.js";
 import { $ICON } from "./common_fab.js";
-import { cat, stat, save } from "./model_files.js";
+import { cat, stat, save, rm } from "./model_files.js";
+import { getCurrentPath } from "./common.js";
 
-import { renderMenubar, buttonDownload } from "./component_menubar.js";
+import { renderMenubar, buttonDownload, buttonDelete } from "./component_menubar.js";
 import { loadDraft, saveDraft, clearDraft, shouldOfferRestore } from "./draft.js";
 import "../../components/fab.js";
 import "../../components/icon.js";
@@ -40,6 +42,39 @@ export default async function(render, { acl$, getFilename, getDownloadUrl, mime 
     };
     render($page);
     renderMenubar($dom.menubar(), buttonDownload(getDownloadUrl()));
+
+    // feature0: delete the current file (UX-6). The button only appears when the
+    // ACL allows edits ("PUT"); the server enforces the real permission anyway.
+    const confirmAndDelete = async() => {
+        const userAction = await new Promise((done) => {
+            createModal({
+                withButtonsRight: t("Yes"),
+                withButtonsLeft: t("No"),
+            })(
+                createElement(`
+                    <div style="text-align:center;padding-bottom:5px;">
+                        ${t("Do you want to delete this?")}
+                    </div>
+                `),
+                (val) => done(val),
+            );
+        });
+        if (userAction !== MODAL_RIGHT_BUTTON) return;
+        rm().pipe(
+            rxjs.tap(() => {
+                clearDraft(getDownloadUrl());
+                const parent = getCurrentPath().replace(/[^/]*$/, ""); // drop the filename
+                navigate(toHref(forwardURLParams("/files" + parent, ["share"])));
+            }),
+            rxjs.catchError(ctrlError()),
+        ).subscribe();
+    };
+    effect(acl$.pipe(
+        rxjs.first(),
+        rxjs.catchError(() => rxjs.EMPTY),
+        rxjs.filter((allow) => Array.isArray(allow) && allow.includes("PUT")),
+        rxjs.tap(() => $dom.menubar().add(buttonDelete(confirmAndDelete))),
+    ));
 
     const content$ = new rxjs.ReplaySubject(1);
 

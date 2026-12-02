@@ -80,6 +80,17 @@ export function buttonDownload(link) {
     return $el;
 }
 
+export function buttonDelete(onConfirm) {
+    const TRASH = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0NDggNTEyIj48cGF0aCBmaWxsPSIjZjJmMmYyIiBkPSJNMTM1LjIgMTcuNyAxMjggMzJIMzJDMTQuMyAzMiAwIDQ2LjMgMCA2NHMxNC4zIDMyIDMyIDMyaDM4NGMxNy43IDAgMzItMTQuMyAzMi0zMnMtMTQuMy0zMi0zMi0zMmgtOTZsLTcuMi0xNC4zQzMxMy43IDYuOCAzMDIuNCAwIDI5MC4xIDBIMTU3LjljLTEyLjMgMC0yMy42IDYuOC0yOS4xIDE3Ljd6TTUzLjIgNDY3YzEuNiAyNS4zIDIyLjYgNDUgNDcuOSA0NWgyNDUuOGMyNS4zIDAgNDYuMy0xOS43IDQ3LjktNDVMNDE2IDEyOEgzMmwyMS4yIDMzOXoiLz48L3N2Zz4=";
+    const $el = createElement(`
+        <span class="delete-button" role="button" title="Delete">
+            <img class="component_icon" draggable="false" src="${TRASH}" alt="delete">
+        </span>
+    `);
+    $el.onclick = () => onConfirm();
+    return $el;
+}
+
 export function buttonFullscreen($screen, fullscreen) {
     let fullscreenHandler = fullscreen;
     if (!fullscreen) {
