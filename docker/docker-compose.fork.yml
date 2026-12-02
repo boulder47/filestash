@@ -14,6 +14,20 @@
 #
 # then in Filestash connect a Samba backend to host `samba`, user `test`,
 # password `testpass`, share `share`. See docs/TESTING.md.
+#
+# PERSISTENCE: the config/state volume is declared `external` and pinned to a
+# fixed name, so it is NEVER created or deleted by compose. Your settings
+# survive image rebuilds AND `docker compose down -v`. To pick up new code,
+# rebuild the image only:
+#
+#   docker compose -f docker/docker-compose.fork.yml build --no-cache app
+#   docker compose -f docker/docker-compose.fork.yml up -d
+#
+# First-time / fresh host (volume doesn't exist yet) — create it once:
+#
+#   docker volume create docker_filestash_state
+
+name: filestash-fork
 
 services:
   app:
@@ -47,5 +61,11 @@ services:
       - "1445:445"
 
 volumes:
-  filestash_state: {}
+  # Persistent config/state. `external` means compose will neither create nor
+  # remove it, so `down -v` can't wipe your config; the pinned `name` keeps it
+  # the same regardless of which directory you run compose from. This points at
+  # the volume your existing config already lives in.
+  filestash_state:
+    external: true
+    name: docker_filestash_state
   samba_share: {}
