@@ -31,7 +31,6 @@ export default async function main() {
         $error(msg);
     }
 }
-await main();
 
 /// /////////////////////////////////////////
 async function setup_xdg_open() {
@@ -42,7 +41,12 @@ async function setup_xdg_open() {
 async function setup_device() {
     const className = "ontouchstart" in window ? "touch-yes" : "touch-no";
     document.body.classList.add(className);
-    setup_theme();
+    // The theme toggle is non-essential chrome; never let it block boot.
+    try {
+        setup_theme();
+    } catch (err) {
+        console.error("theme setup failed", err);
+    }
 }
 
 // Theme preference: "auto" (follow the OS, the default), "light" or "dark".
@@ -184,3 +188,8 @@ async function verify_iframe_origin(_) {
     // TODO: const origin = document.location.ancestorOrigins[0]
     // should we verify iframe origin client side on top of frame ancestor? Until prooven wrong, no.
 }
+
+// Boot last: run main() only after every module-level declaration above
+// (including the theme constants used during setup) has been initialised.
+// Calling it earlier put those `const`s in the temporal dead zone.
+await main();
