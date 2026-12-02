@@ -77,6 +77,15 @@ export const mv = (from, to) => ajax({
     handleError,
 );
 
+export const cp = (from, to) => ajax({
+    url: withURLParams(`api/files/cp?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`),
+    method: "POST",
+    responseType: "json",
+}).pipe(
+    handleSuccess(t("The file '{{VALUE}}' was copied", basename(trimDirectorySuffix(from)))),
+    handleError,
+);
+
 export const save = () => rxjs.of(null).pipe(rxjs.delay(1000));
 
 const bc = new BroadcastChannel("filestash::ls::refresh");

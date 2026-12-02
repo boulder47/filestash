@@ -19,6 +19,9 @@ export function calculatePermission(path, action) {
     case "delete": return toBool(perms$.value[path]["can_delete"]);
     case "rename": return toBool(perms$.value[path]["can_move"]);
     case "move": return toBool(perms$.value[path]["can_move"]);
+    // Copy never mutates the source; it only writes new content, so gate it on
+    // the backend's "create file" capability rather than on "move".
+    case "copy": return toBool(perms$.value[path]["can_create_file"]);
     case "upload": return toBool(perms$.value[path]["can_upload"]);
     default: return false;
     }

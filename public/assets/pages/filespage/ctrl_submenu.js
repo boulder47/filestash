@@ -25,7 +25,7 @@ import { clearCache } from "./cache.js";
 import { getPermission, calculatePermission } from "./model_acl.js";
 import { currentPath, extractPath } from "./helper.js";
 
-import { rm as rm$, mv as mv$, refresh } from "./model_files.js";
+import { rm as rm$, mv as mv$, cp as cp$, refresh } from "./model_files.js";
 import { rm as rmVL, mv as mvVL, withVirtualLayer } from "./model_virtual_layer.js";
 
 const modalOpt = {
@@ -56,6 +56,25 @@ function moveSelection() {
             clearCache(path);
             clearCache(to);
             return mv(path, to);
+        }));
+    }));
+}
+
+// Prompt for a destination directory, then copy every selected item into it.
+// Unlike move, the source is left untouched, so only the destination cache is
+// invalidated. Copies stay within the current connection (the cross-connection
+// `to_session` capability of the /cp endpoint is reserved for a future UI).
+function copySelection() {
+    const selection = expandSelection();
+    return rxjs.from(componentMove(createModal(modalOpt), currentPath(), t("Copy to"))).pipe(rxjs.mergeMap((dest) => {
+        const d = dest.slice(-1) === "/" ? dest : dest + "/";
+        clearSelection();
+        return rxjs.merge(...selection.map(({ path }) => {
+            const name = basename(path.replace(new RegExp("/$"), ""));
+            let to = join(location.origin + d, name);
+            if (path.slice(-1) === "/" && to.slice(-1) !== "/") to += "/";
+            clearCache(to);
+            return cp$(path, to);
         }));
     }));
 }
@@ -153,6 +172,9 @@ function componentLeft(render, { $scroll, getSelectionLength$ }) {
             <button data-action="move" title="${t("Move")}"${toggleDependingOnPermission(currentPath(), "move")}>
                 ${t("Move")}
             </button>
+            <button data-action="copy" title="${t("Copy")}"${toggleDependingOnPermission(currentPath(), "copy")}>
+                ${t("Copy")}
+            </button>
             <button data-action="share" title="${t("Share")}" class="${(getConfig("enable_share") && !new URLSearchParams(location.search).has("share")) ? "" : "hidden"}">
                 ${t("Share")}
             </button>
@@ -196,6 +218,7 @@ function componentLeft(render, { $scroll, getSelectionLength$ }) {
                 }));
             })),
             onClick(qs($page, `[data-action="move"]`)).pipe(rxjs.mergeMap(() => moveSelection())),
+            onClick(qs($page, `[data-action="copy"]`)).pipe(rxjs.mergeMap(() => copySelection())),
             onClick(qs($page, `[data-action="delete"]`)).pipe(rxjs.mergeMap(() => {
                 const path = expandSelection()[0].path;
                 return rxjs.from(componentDelete(
@@ -223,6 +246,9 @@ function componentLeft(render, { $scroll, getSelectionLength$ }) {
             <button data-action="move" title="${t("Move")}"${toggleDependingOnPermission(currentPath(), "move")}>
                 ${t("Move")}
             </button>
+            <button data-action="copy" title="${t("Copy")}"${toggleDependingOnPermission(currentPath(), "copy")}>
+                ${t("Copy")}
+            </button>
         `))),
         rxjs.mergeMap(($page) => rxjs.merge(
             onClick(qs($page, `[data-action="download"]`), { preventDefault: true }).pipe(rxjs.tap(($button) => {
@@ -239,6 +265,7 @@ function componentLeft(render, { $scroll, getSelectionLength$ }) {
                 }));
             })),
             onClick(qs($page, `[data-action="move"]`)).pipe(rxjs.mergeMap(() => moveSelection())),
+            onClick(qs($page, `[data-action="copy"]`)).pipe(rxjs.mergeMap(() => copySelection())),
         )),
     ));
 }
