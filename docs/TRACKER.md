@@ -41,7 +41,7 @@ Living status for the work in `IMPLEMENTATION_PLAN.md`. Update the **Status** co
 ## Phase 4 — Collaboration & ops
 | ID | Item | Hook | Effort | Status | Owner | PR | Notes |
 |----|------|------|:------:|:------:|-------|----|-------|
-| OPS-1 | Health dashboard | `HttpEndpoint` | M | ⬜ | | | SMB/disk/mem |
+| OPS-1 | Health dashboard | `plg_handler_health` | M | ✅ | claude | `pr/ops1-health` | admin-only `/healthz/system` JSON (uptime/go/memory/disk); admin UI dialog is a frontend follow-up |
 | OPS-2 | Cross-connection copy/move | core | M | ⬜ | | | |
 | OPS-3 | Recent files/dirs | `Metadata`+widget | S | ⬜ | | | extend recent widget |
 | OPS-4 | Mobile UI + theming | `Static`/`CSS` | M | ⬜ | | | |
@@ -59,6 +59,8 @@ Living status for the work in `IMPLEMENTATION_PLAN.md`. Update the **Status** co
 `F-1` → `F-2` → `F-3` → `OPS-5` (hello-world plugin) → `SEC-1` (highest-value security feature).
 
 ## Changelog
+- 2026-12-02 — OPS-1 on `pr/ops1-health`: `plg_handler_health` — admin-only `GET /healthz/system` returning uptime, Go runtime, memory and disk usage of the state volume (build-tagged `syscall.Statfs`; no-op off Linux). Complements `/healthz` (liveness) and `/metrics` (Prometheus). Snapshot + disk helper unit-tested; links into the `fts5` binary. Admin-console dialog + per-SMB-connection reachability probe deferred (frontend / config-dependent).
+- 2026-12-02 — **INCOMPLETE (carried over):** samba + passthrough login not fully working for the user. Shipped `SAMBA_HOST` env to fix the host in the backend (PR #19), but the remaining blockers are (a) admin **settings not persisting** (config volume/permissions or secret_key stability — diagnostics given, awaiting results) and (b) the attribute mapping not emitting `type=samba` (empty backend type on login). Needs the user's `ls -la /app/data/state/config/` output and a fresh `[auth] status=…` line to resolve.
 - 2026-11-25 — Phase 0 started on `impl/phase0-foundations`: F-1 (CI), F-2 (unit-test seed + FakeBackend), F-3 (telemetry hard-disabled). Verified locally: `go test ./server/pkg/...` green, `go build ./server/pkg/...` CGO-free green, `coretest` vet clean.
 - 2026-11-26 — OPS-5 on `impl/ops5-metrics`: `plg_handler_metrics` (Prometheus `/metrics`, dependency-free). Plugin build/vet/test green; confirmed it links into the full CGO-free `fts5` binary. First plugin — proves the `init()`+`Hooks.Register` loop end to end.
 - 2026-11-26 — SEC-1 on `impl/sec1-audit-log`: `plg_audit_log` — sqlite store (modernc, CGO-free), capture middleware over the file API (reads status via the core ResponseWriter, no wrapping), 24h dedup of repeated saves, retention by age+count, config (retention_days/max_entries), and an `IAuditPlugin` viewer that overrides SimpleAudit. Build/vet/test green; links into the full `fts5` binary.
