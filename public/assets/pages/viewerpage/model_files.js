@@ -40,3 +40,8 @@ export const save = (content) => ajax({
     method: "POST",
     body: content,
 });
+
+export const rm = () => ajax({
+    url: forwardURLParams("api/files/rm?path=" + encodeURIComponent(getCurrentPath()), ["share"]),
+    method: "POST",
+});
