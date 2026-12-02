@@ -91,6 +91,17 @@ export function buttonDelete(onConfirm) {
     return $el;
 }
 
+export function buttonPreview(onToggle) {
+    const EYE = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1NzYgNTEyIj48cGF0aCBmaWxsPSIjZjJmMmYyIiBkPSJNMjg4IDMyYy04MC44IDAtMTQ1LjUgMzYuOC0xOTIuNiA4MC42QzQ4LjYgMTU2IDE3LjMgMjA4IDIuNSAyNDMuN2MtMy4zIDcuOS0zLjMgMTYuNyAwIDI0LjZDMTcuMyAzMDQgNDguNiAzNTYgOTUuNCAzOTkuNCAxNDIuNSA0NDMuMiAyMDcuMiA0ODAgMjg4IDQ4MHMxNDUuNS0zNi44IDE5Mi42LTgwLjZjNDYuOC00My41IDc4LjEtOTUuNCA5My0xMzEuMSAzLjMtNy45IDMuMy0xNi43IDAtMjQuNi0xNC45LTM1LjctNDYuMi04Ny43LTkzLTEzMS4xQzQzMy41IDY4LjggMzY4LjggMzIgMjg4IDMyem0wIDExMmExMTIgMTEyIDAgMSAxIDAgMjI0IDExMiAxMTIgMCAxIDEgMC0yMjR6bTAgNzJhNDAgNDAgMCAxIDAgMCA4MCA0MCA0MCAwIDEgMCAwLTgweiIvPjwvc3ZnPg==";
+    const $el = createElement(`
+        <span class="preview-button" role="button" title="Toggle preview">
+            <img class="component_icon" draggable="false" src="${EYE}" alt="preview">
+        </span>
+    `);
+    $el.onclick = () => onToggle();
+    return $el;
+}
+
 export function buttonFullscreen($screen, fullscreen) {
     let fullscreenHandler = fullscreen;
     if (!fullscreen) {

@@ -17,8 +17,9 @@ import { $ICON } from "./common_fab.js";
 import { cat, stat, save, rm } from "./model_files.js";
 import { getCurrentPath } from "./common.js";
 
-import { renderMenubar, buttonDownload, buttonDelete } from "./component_menubar.js";
+import { renderMenubar, buttonDownload, buttonDelete, buttonPreview } from "./component_menubar.js";
 import { loadDraft, saveDraft, clearDraft, shouldOfferRestore } from "./draft.js";
+import { renderMarkdown } from "./markdown.js";
 import "../../components/fab.js";
 import "../../components/icon.js";
 
@@ -32,11 +33,13 @@ export default async function(render, { acl$, getFilename, getDownloadUrl, mime 
         <div class="component_ide">
             <component-menubar filename="${safe(getFilename())}" class="hidden"></component-menubar>
             <div class="component_editor hidden"></div>
+            <div class="component_markdown_preview hidden"></div>
             <button is="component-fab" class="hidden"></button>
         </div>
     `);
     const $dom = {
         editor: () => qs($page, ".component_editor"),
+        preview: () => qs($page, ".component_markdown_preview"),
         menubar: () => qs($page, "component-menubar"),
         fab: () => qs($page, `[is="component-fab"]`),
     };
@@ -75,6 +78,30 @@ export default async function(render, { acl$, getFilename, getDownloadUrl, mime 
         rxjs.filter((allow) => Array.isArray(allow) && allow.includes("PUT")),
         rxjs.tap(() => $dom.menubar().add(buttonDelete(confirmAndDelete))),
     ));
+
+    // feature0d: live Markdown preview (UX-2). A toggle (markdown files only)
+    // swaps the editor for a rendered, read-only preview; toggling back restores
+    // editing. Re-rendered each time it is opened.
+    if (/\.(md|markdown|mdown|mkd|markdn|mdx)$/i.test(getFilename())) {
+        effect(setup$.pipe(
+            rxjs.first(),
+            rxjs.tap((editor) => {
+                let showing = false;
+                $dom.menubar().add(buttonPreview(() => {
+                    showing = !showing;
+                    if (showing) {
+                        $dom.preview().innerHTML = renderMarkdown(editor.getValue());
+                        $dom.preview().classList.remove("hidden");
+                        $dom.editor().classList.add("hidden");
+                    } else {
+                        $dom.preview().classList.add("hidden");
+                        $dom.editor().classList.remove("hidden");
+                        editor.refresh();
+                    }
+                }));
+            }),
+        ));
+    }
 
     const content$ = new rxjs.ReplaySubject(1);
 
