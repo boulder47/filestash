@@ -16,6 +16,7 @@ import { $ICON } from "./common_fab.js";
 import { cat, stat, save } from "./model_files.js";
 
 import { renderMenubar, buttonDownload } from "./component_menubar.js";
+import { loadDraft, saveDraft, clearDraft, shouldOfferRestore } from "./draft.js";
 import "../../components/fab.js";
 import "../../components/icon.js";
 
@@ -162,9 +163,46 @@ export default async function(render, { acl$, getFilename, getDownloadUrl, mime 
             return save(content).pipe(rxjs.tap(() => {
                 $fab.removeAttribute("disabled");
                 content$.next(content);
+                clearDraft(getDownloadUrl()); // saved for real — drop the crash-safety draft
             }));
         }),
         rxjs.catchError(ctrlError()),
+    ));
+
+    // feature4b: recover an unsaved draft left by a tab close / browser crash
+    effect(setup$.pipe(
+        rxjs.mergeMap((editor) => content$.pipe(
+            rxjs.first(),
+            rxjs.mergeMap(async(savedContent) => {
+                const draft = loadDraft(getDownloadUrl());
+                if (shouldOfferRestore(draft, savedContent) === false) return;
+                const userAction = await new Promise((done) => {
+                    createModal({
+                        withButtonsRight: t("Restore"),
+                        withButtonsLeft: t("Discard"),
+                    })(
+                        createElement(`
+                            <div style="text-align:center;padding-bottom:5px;">
+                                ${t("An unsaved draft of this file was found. Restore it?")}
+                            </div>
+                        `),
+                        (val) => done(val),
+                    );
+                });
+                if (userAction === MODAL_RIGHT_BUTTON) editor.setValue(draft.content);
+                else clearDraft(getDownloadUrl());
+            }),
+        )),
+    ));
+
+    // feature4c: autosave the working copy to localStorage as a crash-safety net
+    effect(setup$.pipe(
+        rxjs.switchMap((editor) => new rxjs.Observable((observer) => {
+            editor.on("change", (cm) => observer.next(cm));
+        }).pipe(
+            rxjs.debounceTime(800),
+            rxjs.tap((cm) => saveDraft(getDownloadUrl(), cm.getValue())),
+        )),
     ));
 
     // feature5: save on exit
