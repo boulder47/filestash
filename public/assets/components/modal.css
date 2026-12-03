@@ -31,12 +31,12 @@
     box-shadow: 0 6px 32px rgba(0, 0, 0, 0.28);
     border: 1px solid var(--border, rgba(0,0,0,0.12));
 }
+/* Keep the overlay see-through in dark mode too (more specific than the
+   dark-mode overlay rule below). The card itself stays the standard white
+   popup with dark text, exactly like every other modal — guaranteed readable
+   rather than depending on theme variables. */
 .dark-mode .component_modal.non-blocking{
     background: transparent;
-}
-.dark-mode .component_modal.non-blocking > div{
-    background: var(--bg-color, #2c2e3b);
-    color: var(--color, #f1f1f1);
 }
 
 .dark-mode .component_modal{

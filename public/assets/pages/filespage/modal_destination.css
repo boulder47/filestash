@@ -48,9 +48,6 @@
 .modal_destination--path [data-bind="up"]:not(:disabled):hover {
     background: rgba(0,0,0,0.05);
 }
-.dark-mode .modal_destination--path [data-bind="up"]:not(:disabled):hover {
-    background: rgba(255,255,255,0.08);
-}
 .modal_destination--path [data-bind="breadcrumb"] {
     font-family: monospace;
     font-size: 0.85em;
@@ -82,10 +79,6 @@
 .modal_destination--row:focus-visible {
     background: rgba(0,0,0,0.05);
     outline: none;
-}
-.dark-mode .modal_destination--row:hover,
-.dark-mode .modal_destination--row:focus-visible {
-    background: rgba(255,255,255,0.08);
 }
 .modal_destination--row svg {
     flex: 0 0 auto;
@@ -120,6 +113,25 @@
 }
 .modal_destination--newfolder form {
     margin-top: 6px;
+    display: flex;
+    gap: 6px;
+}
+.modal_destination--newfolder [data-bind="nf-input"] {
+    flex: 1 1 auto;
+}
+.modal_destination--newfolder [data-bind="nf-create"] {
+    flex: 0 0 auto;
+    cursor: pointer;
+    text-transform: none;
+    font: inherit;
+    color: inherit;
+    border: 1px solid var(--border, rgba(0,0,0,0.2));
+    border-radius: 6px;
+    background: transparent;
+    padding: 0 12px;
+}
+.modal_destination--newfolder [data-bind="nf-create"]:hover {
+    background: rgba(0,0,0,0.05);
 }
 
 .modal_destination--name {
