@@ -1,0 +1,148 @@
+.modal_destination {
+    text-align: left;
+    font-size: 0.95rem;
+}
+/* Widen the shared modal card for the folder browser (the default 320px is
+   too cramped for a list of folders). */
+.component_modal:has(.modal_destination) > div {
+    max-width: 460px;
+    width: 92%;
+}
+
+.modal_destination--context {
+    margin-bottom: 12px;
+}
+.modal_destination--what {
+    font-weight: 600;
+    word-break: break-word;
+}
+.modal_destination--from {
+    opacity: 0.6;
+    font-size: 0.85em;
+    overflow-wrap: anywhere;
+    margin-top: 2px;
+}
+
+.modal_destination--path {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+.modal_destination--path [data-bind="up"] {
+    flex: 0 0 auto;
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    border: 1px solid var(--border, rgba(0,0,0,0.15));
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    line-height: 1;
+    text-transform: none;
+}
+.modal_destination--path [data-bind="up"]:disabled {
+    opacity: 0.35;
+    cursor: default;
+}
+.modal_destination--path [data-bind="up"]:not(:disabled):hover {
+    background: rgba(0,0,0,0.05);
+}
+.dark-mode .modal_destination--path [data-bind="up"]:not(:disabled):hover {
+    background: rgba(255,255,255,0.08);
+}
+.modal_destination--path [data-bind="breadcrumb"] {
+    font-family: monospace;
+    font-size: 0.85em;
+    opacity: 0.8;
+    overflow-wrap: anywhere;
+}
+
+.modal_destination--list {
+    max-height: 240px;
+    overflow-y: auto;
+    border: 1px solid var(--border, rgba(0,0,0,0.12));
+    border-radius: 6px;
+}
+.modal_destination--row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    text-align: left;
+    padding: 8px 10px;
+    background: transparent;
+    color: inherit;
+    border: none;
+    cursor: pointer;
+    text-transform: none;
+    font: inherit;
+}
+.modal_destination--row:hover,
+.modal_destination--row:focus-visible {
+    background: rgba(0,0,0,0.05);
+    outline: none;
+}
+.dark-mode .modal_destination--row:hover,
+.dark-mode .modal_destination--row:focus-visible {
+    background: rgba(255,255,255,0.08);
+}
+.modal_destination--row svg {
+    flex: 0 0 auto;
+    opacity: 0.7;
+}
+.modal_destination--row span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.modal_destination--msg {
+    padding: 10px;
+    opacity: 0.6;
+}
+
+.modal_destination--newfolder {
+    margin-top: 8px;
+}
+.modal_destination--newfolder [data-bind="nf-toggle"] {
+    background: transparent;
+    border: none;
+    color: inherit;
+    cursor: pointer;
+    padding: 4px 0;
+    opacity: 0.8;
+    text-transform: none;
+    font: inherit;
+}
+.modal_destination--newfolder [data-bind="nf-toggle"]:hover {
+    opacity: 1;
+    text-decoration: underline;
+}
+.modal_destination--newfolder form {
+    margin-top: 6px;
+}
+
+.modal_destination--name {
+    margin-top: 12px;
+}
+.modal_destination--name label {
+    display: block;
+    font-size: 0.85em;
+    opacity: 0.7;
+    margin-bottom: 4px;
+}
+
+.modal_destination .component_input {
+    width: 100%;
+    box-sizing: border-box;
+}
+.modal_destination .modal-error-message {
+    margin-top: 8px;
+    min-height: 1em;
+    color: var(--error);
+    font-size: 0.85em;
+    overflow-wrap: anywhere;
+}
+.modal_destination .hidden {
+    display: none;
+}

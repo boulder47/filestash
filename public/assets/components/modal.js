@@ -38,12 +38,22 @@ class ModalComponent extends HTMLElement {
         await loadCSS(import.meta.url, "./modal.css");
     }
 
-    trigger($node, { withButtonsLeft = null, withButtonsRight = null, onQuit = (_a, _b) => Promise.resolve() }) {
+    trigger($node, { withButtonsLeft = null, withButtonsRight = null, nonBlocking = false, onQuit = (_a, _b) => Promise.resolve() }) {
         const close$ = new rxjs.Subject();
 
         // feature: build the dom
         qs($modal, `[data-bind="body"]`).replaceChildren($node);
-        $app.setAttribute("inert", "true");
+        // A non-blocking modal keeps the page behind it visible and usable:
+        // no greyed-out backdrop and no `inert`, so the user keeps their
+        // context (e.g. the file list) while a long-lived dialog is open.
+        if (nonBlocking) {
+            $modal.classList.add("non-blocking");
+            $modal.setAttribute("aria-modal", "false");
+        } else {
+            $modal.classList.remove("non-blocking");
+            $modal.setAttribute("aria-modal", "true");
+            $app.setAttribute("inert", "true");
+        }
         this.replaceChildren($modal);
         qsa($modal, ".component_popup > div.buttons > button").forEach(($button, i) => {
             assert.truthy(i >= 0 && i <= 2);

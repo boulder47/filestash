@@ -18,6 +18,27 @@
     margin: auto;
 }
 
+/* Non-blocking mode: no dimmed backdrop and clicks pass through to the page
+   behind, so the user keeps sight of (and access to) their context. The
+   dialog card itself stays clickable and gets a stronger shadow/border to
+   read clearly against the un-dimmed page. */
+.component_modal.non-blocking{
+    background: transparent;
+    pointer-events: none;
+}
+.component_modal.non-blocking > div{
+    pointer-events: auto;
+    box-shadow: 0 6px 32px rgba(0, 0, 0, 0.28);
+    border: 1px solid var(--border, rgba(0,0,0,0.12));
+}
+.dark-mode .component_modal.non-blocking{
+    background: transparent;
+}
+.dark-mode .component_modal.non-blocking > div{
+    background: var(--bg-color, #2c2e3b);
+    color: var(--color, #f1f1f1);
+}
+
 .dark-mode .component_modal{
     background: var(--bg-color);
     color: rgba(0,0,0,0.7);
