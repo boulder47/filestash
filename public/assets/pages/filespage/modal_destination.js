@@ -5,6 +5,7 @@ import { qs, safe } from "../../lib/dom.js";
 import { join, basename, forwardURLParams } from "../../lib/path.js";
 import { MODAL_RIGHT_BUTTON } from "../../components/modal.js";
 import { mkdir } from "./model_files.js";
+import { clearCache } from "./cache.js";
 import t from "../../locales/index.js";
 
 const FOLDER_SVG = `<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M10 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z"/></svg>`;
@@ -72,6 +73,7 @@ export default function(render, opts) {
                 <button type="button" data-bind="nf-toggle">+ ${t("New Folder")}</button>
                 <form data-bind="nf-form" class="hidden">
                     <input data-bind="nf-input" class="component_input" type="text" autocomplete="off" placeholder="${t("Folder name")}">
+                    <button type="submit" data-bind="nf-create">${t("Create")}</button>
                 </form>
             </div>
             ${showName ? `
@@ -151,21 +153,29 @@ export default function(render, opts) {
         $nfForm.classList.toggle("hidden");
         if (!$nfForm.classList.contains("hidden")) $nfInput.focus();
     });
-    $nfForm.addEventListener("submit", (e) => {
-        e.preventDefault();
-        const folder = $nfInput.value.trim();
-        if (!folder) return;
-        if (folder.indexOf("/") !== -1) { setErr(t("Name can't contain the '/' character")); return; }
+    // Create `folder` under the current browseDir and step into it. Resolves
+    // true on success (so the OK handler can then confirm into the new folder),
+    // false otherwise (mkdir already surfaced a notification).
+    const createFolder = (folder) => new Promise((resolve) => {
+        if (!folder) { resolve(false); return; }
+        if (folder.indexOf("/") !== -1) { setErr(t("Name can't contain the '/' character")); resolve(false); return; }
         const target = join(location.origin + browseDir, folder) + "/";
         mkdir(target).subscribe({
             next: () => {
+                clearCache(browseDir); // so the main browser shows the new folder too
                 $nfInput.value = "";
                 $nfForm.classList.add("hidden");
                 navigateInto(folder); // step into the folder just created
+                resolve(true);
             },
-            error: () => { /* mkdir already surfaced a notification */ },
+            error: () => resolve(false),
         });
     });
+    $nfForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        createFolder($nfInput.value.trim());
+    });
+    const pendingFolder = () => (!$nfForm.classList.contains("hidden") && $nfInput.value.trim()) || "";
 
     // feature: editable destination name (single-item copy/move)
     if (showName) {
@@ -173,13 +183,14 @@ export default function(render, opts) {
         $nameInput.addEventListener("input", () => setErr(""));
     }
 
-    const closer = render($modal, function(id) {
-        if (id !== MODAL_RIGHT_BUTTON) return;
+    // Validate the name field (single-item) and resolve into the current
+    // browseDir. Returns false (and shows an inline error) when not valid.
+    const tryResolve = () => {
         let finalName = null;
         if (showName) {
             finalName = $nameInput.value.trim();
-            if (!finalName) { setErr(t("Please enter a name")); return ret.toPromise(); }
-            if (finalName.indexOf("/") !== -1) { setErr(t("Name can't contain the '/' character")); return ret.toPromise(); }
+            if (!finalName) { setErr(t("Please enter a name")); return false; }
+            if (finalName.indexOf("/") !== -1) { setErr(t("Name can't contain the '/' character")); return false; }
             const candidate = join(location.origin + browseDir, finalName) + (isDir ? "/" : "");
             if (sourcePath && candidate === sourcePath) {
                 if (mode === "copy") {
@@ -189,11 +200,24 @@ export default function(render, opts) {
                 } else {
                     setErr(t("It's already in that folder"));
                 }
-                return ret.toPromise();
+                return false;
             }
         }
         ret.next({ dir: browseDir, name: finalName });
         ret.complete();
+        return true;
+    };
+
+    const closer = render($modal, function(id) {
+        if (id !== MODAL_RIGHT_BUTTON) return;
+        // If the user typed a new folder name but didn't create it yet, treat
+        // OK as "create it, step in, and confirm into it" — then resolve.
+        const pending = pendingFolder();
+        if (pending) {
+            createFolder(pending).then((ok) => { if (ok) tryResolve(); });
+            return ret.toPromise(); // stay open until created + resolved (or on failure)
+        }
+        tryResolve();
         return ret.toPromise();
     });
 
