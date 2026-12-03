@@ -1,5 +1,6 @@
 import { createElement, createRender, createFragment, onDestroy } from "../../lib/skeleton/index.js";
 import rxjs, { effect, onClick, preventDefault } from "../../lib/rx.js";
+import ajax from "../../lib/ajax.js";
 import { animate, slideXIn, slideYIn } from "../../lib/animate.js";
 import { basename, join, forwardURLParams } from "../../lib/path.js";
 import assert from "../../lib/assert.js";
@@ -17,6 +18,7 @@ import componentTag from "./modal_tag.js";
 import componentRename from "./modal_rename.js";
 import componentDelete from "./modal_delete.js";
 import componentDestination, { copyName } from "./modal_destination.js";
+import componentConflict from "./modal_conflict.js";
 
 import { getSelection$, clearSelection, lengthSelection, expandSelection } from "./state_selection.js";
 import { getAction$, setAction } from "./state_newthing.js";
@@ -31,6 +33,13 @@ import { rm as rmVL, mv as mvVL, withVirtualLayer } from "./model_virtual_layer.
 const modalOpt = {
     withButtonsRight: t("OK"),
     withButtonsLeft: t("CANCEL"),
+};
+
+// Destination-collision prompt: the safe, non-destructive choice (Keep both)
+// is the emphasis/right button; Overwrite is the left button; Esc cancels.
+const conflictOpt = {
+    withButtonsRight: t("Keep both"),
+    withButtonsLeft: t("Overwrite"),
 };
 
 const rm = (...paths) => withVirtualLayer(
@@ -61,59 +70,102 @@ function selectionInfo(selection) {
     };
 }
 
-// Open the folder browser, then move every selected item into the chosen
-// folder. A single item can also be renamed in flight via the picker's name
-// field.
-function moveSelection() {
+// List the entry names already present in a folder (server path, trailing
+// slash). Used to detect destination collisions before a copy/move. If the
+// folder can't be listed we resolve empty so the operation isn't blocked by a
+// failed pre-check (it will still surface its own error as a toast).
+function lsNames(dir) {
+    return new Promise((resolve) => {
+        ajax({
+            url: forwardURLParams(`api/files/ls?path=${encodeURIComponent(dir)}`, ["share"]),
+            method: "GET",
+            responseType: "json",
+        }).subscribe({
+            next: ({ responseJSON }) => resolve(new Set((responseJSON.results || []).map((f) => f.name))),
+            error: () => resolve(new Set()),
+        });
+    });
+}
+
+// Pick a name not already in `taken`, inserting " copy", then " copy 2", ...
+// before the extension. Mirrors copyName for the first step.
+function freeName(base, taken) {
+    if (!taken.has(base)) return base;
+    const dot = base.lastIndexOf(".");
+    const withSuffix = (suffix) => dot > 0
+        ? base.slice(0, dot) + suffix + base.slice(dot)
+        : base + suffix;
+    let n = 1;
+    let candidate = withSuffix(" copy");
+    while (taken.has(candidate)) { n += 1; candidate = withSuffix(" copy " + n); }
+    return candidate;
+}
+
+// Shared Copy/Move flow: pick a destination folder (non-blocking browser),
+// build a per-item plan, then resolve any name collisions at the destination
+// via a prompt (Keep both / Overwrite / cancel) before running the ops.
+function operateSelection(mode) {
     const selection = expandSelection();
     const { single, srcPath, name, isDir } = selectionInfo(selection);
     return rxjs.from(componentDestination(createModal({ ...modalOpt, nonBlocking: true }), {
-        mode: "move", startDir: currentPath(), name, isDir, sourcePath: srcPath, count: selection.length,
+        mode, startDir: currentPath(), name, isDir, sourcePath: srcPath, count: selection.length,
     })).pipe(rxjs.mergeMap(({ dir, name: chosen }) => {
         const d = dir.slice(-1) === "/" ? dir : dir + "/";
-        clearSelection();
-        return rxjs.merge(...selection.map(({ path }) => {
-            const base = single && chosen ? chosen : basename(path.replace(new RegExp("/$"), ""));
-            let to = join(location.origin + d, base);
-            if (path.slice(-1) === "/" && to.slice(-1) !== "/") to += "/";
-            if (to === path) return rxjs.EMPTY; // moving onto itself: no-op
-            clearCache(path);
-            clearCache(to);
-            return quiet(mv(path, to));
+
+        // Build the plan: one { from, toBase, isDir } per item, applying the
+        // same-folder rules (copy -> auto-suffix; move onto itself -> skip).
+        const plan = [];
+        for (const { path } of selection) {
+            const itemIsDir = path.slice(-1) === "/";
+            let toBase = single && chosen ? chosen : basename(path.replace(new RegExp("/$"), ""));
+            const landsOnSelf = (join(location.origin + d, toBase) + (itemIsDir ? "/" : "")) === path;
+            if (landsOnSelf) {
+                if (mode !== "copy") continue; // moving onto itself: no-op
+                toBase = copyName(toBase, itemIsDir).replace(new RegExp("/$"), "");
+            }
+            plan.push({ from: path, toBase, isDir: itemIsDir });
+        }
+        if (plan.length === 0) { clearSelection(); return rxjs.EMPTY; }
+
+        const run = (ops) => {
+            clearSelection();
+            return rxjs.merge(...ops.map(({ from, toBase, isDir: itemIsDir }) => {
+                const to = join(location.origin + d, toBase) + (itemIsDir ? "/" : "");
+                if (mode === "copy") {
+                    clearCache(to);
+                    return quiet(cp$(from, to));
+                }
+                clearCache(from);
+                clearCache(to);
+                return quiet(mv(from, to));
+            }));
+        };
+
+        return rxjs.from(lsNames(d)).pipe(rxjs.mergeMap((existing) => {
+            const collisions = plan.filter((p) => existing.has(p.toBase));
+            if (collisions.length === 0) return run(plan);
+            return rxjs.from(componentConflict(createModal(conflictOpt), {
+                names: collisions.map((p) => p.toBase),
+            })).pipe(rxjs.mergeMap((choice) => {
+                if (choice === "overwrite") return run(plan);
+                // keepboth: give each colliding target a free name, keeping the
+                // non-colliding targets reserved so nothing clashes.
+                const taken = new Set(existing);
+                plan.forEach((p) => { if (collisions.indexOf(p) === -1) taken.add(p.toBase); });
+                const resolved = plan.map((p) => {
+                    if (collisions.indexOf(p) === -1) return p;
+                    const nn = freeName(p.toBase, taken);
+                    taken.add(nn);
+                    return { ...p, toBase: nn };
+                });
+                return run(resolved);
+            }));
         }));
     }));
 }
 
-// Open the folder browser, then copy every selected item into the chosen
-// folder. Unlike move, the source is left untouched (only the destination
-// cache is invalidated). A single item can be renamed via the picker; copying
-// into the source folder auto-suffixes " copy" so it never collides. Copies
-// stay within the current connection (the /cp endpoint's cross-connection
-// `to_session` capability is reserved for a future UI).
-function copySelection() {
-    const selection = expandSelection();
-    const { single, srcPath, name, isDir } = selectionInfo(selection);
-    return rxjs.from(componentDestination(createModal({ ...modalOpt, nonBlocking: true }), {
-        mode: "copy", startDir: currentPath(), name, isDir, sourcePath: srcPath, count: selection.length,
-    })).pipe(rxjs.mergeMap(({ dir, name: chosen }) => {
-        const d = dir.slice(-1) === "/" ? dir : dir + "/";
-        clearSelection();
-        return rxjs.merge(...selection.map(({ path }) => {
-            const isDirItem = path.slice(-1) === "/";
-            const origBase = basename(path.replace(new RegExp("/$"), ""));
-            let base = single && chosen ? chosen : origBase;
-            let to = join(location.origin + d, base);
-            if (isDirItem && to.slice(-1) !== "/") to += "/";
-            if (to === path) { // same folder as the source: rename the copy
-                base = copyName(base, isDirItem).replace(new RegExp("/$"), "");
-                to = join(location.origin + d, base);
-                if (isDirItem && to.slice(-1) !== "/") to += "/";
-            }
-            clearCache(to);
-            return quiet(cp$(path, to));
-        }));
-    }));
-}
+function moveSelection() { return operateSelection("move"); }
+function copySelection() { return operateSelection("copy"); }
 
 export default async function(render) {
     const $page = createElement(`
