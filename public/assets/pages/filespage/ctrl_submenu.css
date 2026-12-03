@@ -127,3 +127,15 @@
     0% { transform: translate(-50%, -50%) scale(0); opacity: 0.2; }
     100% { transform: translate(-50%, -50%) scale(20); opacity: 0; }
 }
+
+/* Delete confirmation modal: a clear "Removing «name»" title above the
+   type-to-confirm input. */
+.modal_delete--title {
+    font-weight: 600;
+    margin-bottom: 12px;
+    overflow-wrap: anywhere;
+}
+.modal_delete--name {
+    font-weight: 400;
+    opacity: 0.85;
+}

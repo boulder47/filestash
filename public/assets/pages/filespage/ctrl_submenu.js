@@ -16,7 +16,7 @@ import componentShare from "./modal_share.js";
 import componentTag from "./modal_tag.js";
 import componentRename from "./modal_rename.js";
 import componentDelete from "./modal_delete.js";
-import componentMove from "./modal_move.js";
+import componentDestination, { copyName } from "./modal_destination.js";
 
 import { getSelection$, clearSelection, lengthSelection, expandSelection } from "./state_selection.js";
 import { getAction$, setAction } from "./state_newthing.js";
@@ -43,38 +43,74 @@ const mv = (from, to) => withVirtualLayer(
     mvVL(from, to),
 );
 
-// Prompt for a destination directory, then move every selected item into it.
+// Swallow an operation's error AFTER model_files has already surfaced it as a
+// notification, so a failed copy/move/delete/rename shows a toast instead of
+// escaping to the global error handler (the full-page error screen).
+const quiet = (obs) => obs.pipe(rxjs.catchError(() => rxjs.EMPTY));
+
+// Describe the current selection for the destination picker (single item ->
+// editable name + self-collision guard; multi -> folder-only).
+function selectionInfo(selection) {
+    const single = selection.length === 1;
+    const srcPath = single ? selection[0].path : null;
+    return {
+        single,
+        srcPath,
+        name: single ? basename(srcPath.replace(new RegExp("/$"), "")) : null,
+        isDir: single ? srcPath.slice(-1) === "/" : false,
+    };
+}
+
+// Open the folder browser, then move every selected item into the chosen
+// folder. A single item can also be renamed in flight via the picker's name
+// field.
 function moveSelection() {
     const selection = expandSelection();
-    return rxjs.from(componentMove(createModal(modalOpt), currentPath())).pipe(rxjs.mergeMap((dest) => {
-        const d = dest.slice(-1) === "/" ? dest : dest + "/";
+    const { single, srcPath, name, isDir } = selectionInfo(selection);
+    return rxjs.from(componentDestination(createModal({ ...modalOpt, nonBlocking: true }), {
+        mode: "move", startDir: currentPath(), name, isDir, sourcePath: srcPath, count: selection.length,
+    })).pipe(rxjs.mergeMap(({ dir, name: chosen }) => {
+        const d = dir.slice(-1) === "/" ? dir : dir + "/";
         clearSelection();
         return rxjs.merge(...selection.map(({ path }) => {
-            const name = basename(path.replace(new RegExp("/$"), ""));
-            let to = join(location.origin + d, name);
+            const base = single && chosen ? chosen : basename(path.replace(new RegExp("/$"), ""));
+            let to = join(location.origin + d, base);
             if (path.slice(-1) === "/" && to.slice(-1) !== "/") to += "/";
+            if (to === path) return rxjs.EMPTY; // moving onto itself: no-op
             clearCache(path);
             clearCache(to);
-            return mv(path, to);
+            return quiet(mv(path, to));
         }));
     }));
 }
 
-// Prompt for a destination directory, then copy every selected item into it.
-// Unlike move, the source is left untouched, so only the destination cache is
-// invalidated. Copies stay within the current connection (the cross-connection
-// `to_session` capability of the /cp endpoint is reserved for a future UI).
+// Open the folder browser, then copy every selected item into the chosen
+// folder. Unlike move, the source is left untouched (only the destination
+// cache is invalidated). A single item can be renamed via the picker; copying
+// into the source folder auto-suffixes " copy" so it never collides. Copies
+// stay within the current connection (the /cp endpoint's cross-connection
+// `to_session` capability is reserved for a future UI).
 function copySelection() {
     const selection = expandSelection();
-    return rxjs.from(componentMove(createModal(modalOpt), currentPath(), t("Copy to"))).pipe(rxjs.mergeMap((dest) => {
-        const d = dest.slice(-1) === "/" ? dest : dest + "/";
+    const { single, srcPath, name, isDir } = selectionInfo(selection);
+    return rxjs.from(componentDestination(createModal({ ...modalOpt, nonBlocking: true }), {
+        mode: "copy", startDir: currentPath(), name, isDir, sourcePath: srcPath, count: selection.length,
+    })).pipe(rxjs.mergeMap(({ dir, name: chosen }) => {
+        const d = dir.slice(-1) === "/" ? dir : dir + "/";
         clearSelection();
         return rxjs.merge(...selection.map(({ path }) => {
-            const name = basename(path.replace(new RegExp("/$"), ""));
-            let to = join(location.origin + d, name);
-            if (path.slice(-1) === "/" && to.slice(-1) !== "/") to += "/";
+            const isDirItem = path.slice(-1) === "/";
+            const origBase = basename(path.replace(new RegExp("/$"), ""));
+            let base = single && chosen ? chosen : origBase;
+            let to = join(location.origin + d, base);
+            if (isDirItem && to.slice(-1) !== "/") to += "/";
+            if (to === path) { // same folder as the source: rename the copy
+                base = copyName(base, isDirItem).replace(new RegExp("/$"), "");
+                to = join(location.origin + d, base);
+                if (isDirItem && to.slice(-1) !== "/") to += "/";
+            }
             clearCache(to);
-            return cp$(path, to);
+            return quiet(cp$(path, to));
         }));
     }));
 }
@@ -214,7 +250,7 @@ function componentLeft(render, { $scroll, getSelectionLength$ }) {
                     clearSelection();
                     clearCache(path);
                     clearCache(newpath);
-                    return mv(path, newpath);
+                    return quiet(mv(path, newpath));
                 }));
             })),
             onClick(qs($page, `[data-action="move"]`)).pipe(rxjs.mergeMap(() => moveSelection())),
@@ -223,12 +259,12 @@ function componentLeft(render, { $scroll, getSelectionLength$ }) {
                 const path = expandSelection()[0].path;
                 return rxjs.from(componentDelete(
                     createModal(modalOpt),
-                    basename(path.replace(new RegExp("/$"), "")).substr(0, 15).trim(),
+                    { name: basename(path.replace(new RegExp("/$"), "")) },
                 )).pipe(rxjs.mergeMap(() => {
                     const selection = expandSelection()[0].path;
                     clearSelection();
                     clearCache(path);
-                    return rm(selection);
+                    return quiet(rm(selection));
                 }));
             })),
         )),
@@ -258,10 +294,10 @@ function componentLeft(render, { $scroll, getSelectionLength$ }) {
                 const paths = expandSelection().map(({ path }) => path);
                 return rxjs.from(componentDelete(
                     createModal(modalOpt),
-                    "remove",
+                    { count: paths.length },
                 )).pipe(rxjs.mergeMap(() => {
                     clearSelection();
-                    return rm(...paths);
+                    return quiet(rm(...paths));
                 }));
             })),
             onClick(qs($page, `[data-action="move"]`)).pipe(rxjs.mergeMap(() => moveSelection())),
@@ -480,6 +516,7 @@ export function init() {
         loadCSS(import.meta.url, "./ctrl_submenu.css"),
         loadCSS(import.meta.url, "./modal_share.css"),
         loadCSS(import.meta.url, "./modal_tag.css"),
+        loadCSS(import.meta.url, "./modal_destination.css"),
     ]);
 }
 
