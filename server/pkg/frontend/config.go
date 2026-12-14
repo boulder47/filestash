@@ -18,6 +18,7 @@ func PublicConfigHandler(ctx *App, res http.ResponseWriter, req *http.Request) {
 		DisplayHidden           bool              `json:"display_hidden"`
 		Name                    string            `json:"name"`
 		UploadButton            bool              `json:"upload_button"`
+		WindowDropzone          bool              `json:"window_dropzone"`
 		Connections             interface{}       `json:"connections"`
 		SharedLinkDefaultAccess string            `json:"share_default_access"`
 		SharedLinkRedirect      string            `json:"share_redirect"`
@@ -43,6 +44,7 @@ func PublicConfigHandler(ctx *App, res http.ResponseWriter, req *http.Request) {
 		DisplayHidden:           Config.Get("general.display_hidden").Bool(),
 		Name:                    Config.Get("general.name").String(),
 		UploadButton:            Config.Get("general.upload_button").Bool(),
+		WindowDropzone:          Config.Get("general.window_dropzone").Bool(),
 		Connections:             Config.Connections(),
 		SharedLinkDefaultAccess: Config.Get("features.share.default_access").String(),
 		SharedLinkRedirect:      Config.Get("features.share.redirect").String(),

@@ -11,6 +11,7 @@ import { loadCSS } from "../../helpers/loader.js";
 import { currentPath, isNativeFileUpload } from "./helper.js";
 import { getPermission, calculatePermission } from "./model_acl.js";
 import { mkdir, save } from "./model_virtual_layer.js";
+import notification from "../../components/notification.js";
 import t from "../../locales/index.js";
 
 const workers$ = new rxjs.BehaviorSubject({ tasks: [], size: null });
@@ -24,6 +25,15 @@ export default async function(render) {
         componentUploadQueue(createRender($queue), { workers$ });
     }
 
+    // Window-wide dropzone: drop a file anywhere on the page to upload it to the
+    // current folder, with an explicit rejection when the folder is read-only.
+    // It reads the current-folder permission live at drop time, so it is set up
+    // once regardless of the current folder's upload permission.
+    // default on: treat a missing key as enabled, but respect an explicit false
+    // (getConfig("x", true) can't be used here because it coerces false -> true)
+    const windowDropzone = getConfig("window_dropzone") !== false;
+    if (windowDropzone) componentWindowDropzone({ workers$ });
+
     effect(getPermission().pipe(
         rxjs.filter(() => calculatePermission(currentPath(), "upload")),
         rxjs.tap(() => {
@@ -31,11 +41,78 @@ export default async function(render) {
                 <div is="component_filezone"></div>
                 <div is="component_upload_fab"></div>
             `);
-            componentFilezone(createRender(assert.type($page.children[0], HTMLElement)), { workers$ });
+            // The per-list dropzone and the window-wide dropzone both route a
+            // native file drop to the same pipeline, so enable only one of them
+            // to avoid processing a drop twice.
+            if (!windowDropzone) componentFilezone(createRender(assert.type($page.children[0], HTMLElement)), { workers$ });
             componentUploadFAB(createRender(assert.type($page.children[1], HTMLElement)), { workers$ });
             render($page);
         }),
     ));
+}
+
+async function routeDropToUploadPipeline(dataTransfer, workers$) {
+    workers$.next({ loading: true });
+    if (dataTransfer.items instanceof window.DataTransferItemList) {
+        let i = 0;
+        const tickID = setInterval(() => workers$.next({ loading: true, size: ++i }), 1000);
+        workers$.next(await processItems(dataTransfer.items));
+        clearInterval(tickID);
+    } else if (dataTransfer.files instanceof window.FileList) {
+        workers$.next(await processFiles(dataTransfer.files));
+    } else {
+        assert.fail("NOT_IMPLEMENTED - unknown entry type in ctrl_upload.js");
+    }
+}
+
+let windowDropzoneInitialized = false;
+function componentWindowDropzone({ workers$ }) {
+    if (windowDropzoneInitialized) return;
+    windowDropzoneInitialized = true;
+
+    const $overlay = createElement(`
+        <div is="component_window_dropzone" class="hidden" aria-hidden="true">
+            <div class="window_dropzone_inner"><span></span></div>
+        </div>
+    `);
+    document.body.appendChild($overlay);
+    const $label = qs($overlay, "span");
+
+    let counter = 0;
+    const hide = () => {
+        counter = 0;
+        $overlay.classList.add("hidden");
+    };
+
+    // dragenter/dragleave fire once per element the cursor crosses, so keep a
+    // counter to only hide the overlay once the drag has truly left the window.
+    document.addEventListener("dragenter", (e) => {
+        if (!isNativeFileUpload(e)) return;
+        counter++;
+        const allowed = calculatePermission(currentPath(), "upload");
+        $label.textContent = allowed ? t("Drop files to upload") : t("Uploads are not allowed in this folder");
+        $overlay.classList.toggle("denied", !allowed);
+        $overlay.classList.remove("hidden");
+    });
+    document.addEventListener("dragover", (e) => {
+        if (!isNativeFileUpload(e)) return;
+        e.preventDefault(); // stop the browser from opening the dropped file
+    });
+    document.addEventListener("dragleave", (e) => {
+        if (!isNativeFileUpload(e)) return;
+        counter--;
+        if (counter <= 0) hide();
+    });
+    document.addEventListener("drop", async(e) => {
+        if (!isNativeFileUpload(e)) return;
+        e.preventDefault();
+        hide();
+        if (!calculatePermission(currentPath(), "upload")) {
+            notification.error(t("You don't have permission to upload in this folder"));
+            return;
+        }
+        await routeDropToUploadPipeline(e.dataTransfer, workers$);
+    });
 }
 
 export function init() {
