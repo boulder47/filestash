@@ -38,6 +38,7 @@ import (
 	_ "github.com/mickael-kerjean/filestash/server/plugin/plg_handler_locks"
 	_ "github.com/mickael-kerjean/filestash/server/plugin/plg_handler_mcp"
 	_ "github.com/mickael-kerjean/filestash/server/plugin/plg_handler_metrics"
+	_ "github.com/mickael-kerjean/filestash/server/plugin/plg_handler_qumulo_password"
 	_ "github.com/mickael-kerjean/filestash/server/plugin/plg_handler_site"
 	_ "github.com/mickael-kerjean/filestash/server/plugin/plg_image_ascii"
 	_ "github.com/mickael-kerjean/filestash/server/plugin/plg_image_c"
