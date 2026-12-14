@@ -88,6 +88,17 @@ func ServeFrontofficeHandler(ctx *App, res http.ResponseWriter, req *http.Reques
 }
 
 func ServeFavicon(ctx *App, res http.ResponseWriter, req *http.Request) {
+	// feature: a custom logo configured by the admin doubles as the favicon
+	if logo := strings.TrimSpace(Config.Get("general.logo").String()); logo != "" {
+		if mime, binary, ok := decodeDataURI(logo); ok {
+			res.Header().Set("Content-Type", mime)
+			res.Write(binary)
+			return
+		} else if strings.HasPrefix(logo, "http://") || strings.HasPrefix(logo, "https://") || strings.HasPrefix(logo, "/") {
+			http.Redirect(res, req, logo, http.StatusFound)
+			return
+		}
+	}
 	if binary, mime := Hooks.Get.Favicon(); len(binary) > 0 {
 		res.Header().Set("Content-Type", mime)
 		res.Write(binary)
@@ -95,6 +106,31 @@ func ServeFavicon(ctx *App, res http.ResponseWriter, req *http.Request) {
 	}
 	r, _ := http.NewRequest(http.MethodGet, "/favicon.svg", nil)
 	ServeFile("/assets/logo/")(ctx, res, r)
+}
+
+// decodeDataURI parses a "data:<mime>;base64,<payload>" string and returns the
+// mime type and decoded bytes. ok is false when s is not a base64 data URI.
+func decodeDataURI(s string) (mime string, data []byte, ok bool) {
+	if !strings.HasPrefix(s, "data:") {
+		return "", nil, false
+	}
+	comma := strings.IndexByte(s, ',')
+	if comma < 0 {
+		return "", nil, false
+	}
+	meta := s[len("data:"):comma]
+	if !strings.Contains(meta, ";base64") {
+		return "", nil, false
+	}
+	mime = strings.TrimSuffix(meta, ";base64")
+	if mime == "" {
+		mime = "application/octet-stream"
+	}
+	bin, err := base64.StdEncoding.DecodeString(strings.TrimSpace(s[comma+1:]))
+	if err != nil {
+		return "", nil, false
+	}
+	return mime, bin, true
 }
 
 func ManifestHandler(ctx *App, res http.ResponseWriter, req *http.Request) {

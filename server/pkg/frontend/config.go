@@ -17,6 +17,7 @@ func PublicConfigHandler(ctx *App, res http.ResponseWriter, req *http.Request) {
 		License                 string            `json:"license"`
 		DisplayHidden           bool              `json:"display_hidden"`
 		Name                    string            `json:"name"`
+		Logo                    string            `json:"logo"`
 		UploadButton            bool              `json:"upload_button"`
 		WindowDropzone          bool              `json:"window_dropzone"`
 		Connections             interface{}       `json:"connections"`
@@ -43,6 +44,7 @@ func PublicConfigHandler(ctx *App, res http.ResponseWriter, req *http.Request) {
 		License:                 LICENSE,
 		DisplayHidden:           Config.Get("general.display_hidden").Bool(),
 		Name:                    Config.Get("general.name").String(),
+		Logo:                    Config.Get("general.logo").String(),
 		UploadButton:            Config.Get("general.upload_button").Bool(),
 		WindowDropzone:          Config.Get("general.window_dropzone").Bool(),
 		Connections:             Config.Connections(),

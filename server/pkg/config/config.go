@@ -48,6 +48,7 @@ func NewConfiguration() *Configuration {
 				Title: "general",
 				Elmnts: []FormElement{
 					FormElement{Name: "name", Type: "text", Default: APPNAME, Description: "Name as shown in the UI", Placeholder: "Default: \"" + APPNAME + "\""},
+					FormElement{Name: "logo", Type: "long_text", Default: "", Description: "Custom logo shown in the header and used as the favicon. Paste either an image URL (eg: https://example.com/logo.png) or an inline data URI (eg: data:image/png;base64,....). Leave empty to use the default logo.", Placeholder: "https://example.com/logo.png"},
 					FormElement{Name: "port", Type: "number", Default: defaultValue(8334, "FILESTASH_PORT"), Description: "Port on which the application is available.", Placeholder: "Default: 8334"},
 					FormElement{Name: "host", Type: "text", Description: "The host people need to use to access this server", Placeholder: WhiteLabelText("Eg: \"demo.filestash.app\"", "Eg: \"files.yourcompany.com\"")},
 					FormElement{Name: "secret_key", Type: "password", Required: true, Pattern: "[a-zA-Z0-9]{16}", Description: "The key that's used to encrypt and decrypt content. Update this settings will invalidate existing user sessions and shared links, use with caution!"},
