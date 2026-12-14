@@ -41,6 +41,14 @@
 .component_breadcrumb .component_saving {
     padding-left: 1px;
 }
+.component_breadcrumb .component_logo {
+    height: 20px;
+    width: auto;
+    max-width: 150px;
+    vertical-align: middle;
+    margin-right: 7px;
+    object-fit: contain;
+}
 .component_breadcrumb .component_path-element {
     display: inline-block;
 }

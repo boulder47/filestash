@@ -80,8 +80,14 @@ class ComponentBreadcrumb extends HTMLElement {
         }
 
         // STEP2: setup the actual content
+        const logo = getConfig("logo", "");
         assert.type(this.querySelector(`[data-bind="path"]`), HTMLElement).innerHTML = pathChunks.map((chunk, idx) => {
             const label = idx === 0 ? getConfig("name", "Filestash") : chunk;
+            // feature: a custom logo (configured in the admin) is shown next to
+            // the brand name on the root breadcrumb element.
+            const withLogo = (text) => (idx === 0 && logo)
+                ? `<img class="component_logo" src="${safe(logo)}" alt="${safe(label)}" draggable="false">${text}`
+                : text;
             const link = pathChunks.slice(0, idx + 1).join("/") + "/";
             const limitSize = (word, highlight = false) => {
                 if (highlight === true && word.length > 30) {
@@ -96,7 +102,7 @@ class ComponentBreadcrumb extends HTMLElement {
                 <div class="component_path-element n${idx}">
                     <div class="li component_path-element-wrapper">
                         <div class="label">
-                            <div aria-current="location">${safe(limitSize(label))}</div><span></span>
+                            <div aria-current="location">${withLogo(safe(limitSize(label)))}</div><span></span>
                         </div>
                     </div>
                 </div>`;
@@ -115,7 +121,7 @@ class ComponentBreadcrumb extends HTMLElement {
                         ${safe(limitSize(label, true))}
                     </span>
                 `;
-                return `<div>${safe(limitSize(label))}</div>`;
+                return `<div>${withLogo(safe(limitSize(label)))}</div>`;
             })();
             return `
                 <div class="component_path-element n${idx}" data-path="${safe(pathChunks.slice(0, idx+1).join("/")) + "/"}">
