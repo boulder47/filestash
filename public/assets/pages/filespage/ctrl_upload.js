@@ -18,6 +18,16 @@ const workers$ = new rxjs.BehaviorSubject({ tasks: [], size: null });
 const ABORT_ERROR = new AjaxError("aborted", null, "ABORTED");
 const TUS_CHECKSUM = false;
 
+// A read-only folder can produce one 403 per file in a batch; debounce the
+// rejection toast so a multi-file drop shows a single clear message.
+let lastForbiddenToast = 0;
+function notifyUploadForbidden() {
+    const now = Date.now();
+    if (now - lastForbiddenToast < 3000) return;
+    lastForbiddenToast = now;
+    notification.error(t("Upload rejected: you don't have permission to write to this folder"));
+}
+
 export default async function(render) {
     if (!document.querySelector(`[is="component_upload_queue"]`)) {
         const $queue = createElement(`<div is="component_upload_queue"></div>`);
@@ -641,6 +651,11 @@ function executeHttp(url, { method, headers, body, progress, speed }) {
         xhr.onerror = (e) => reject(new AjaxError("failed", e, "FAILED"));
         xhr.onload = () => {
             if ([200, 201, 204].indexOf(xhr.status) === -1) {
+                // A backend that doesn't report upload permission in its folder
+                // listing (e.g. SMB, which has no Meta()) only rejects a
+                // read-only folder at write time with a 403. Surface that as a
+                // clear permission rejection instead of a generic upload error.
+                if (xhr.status === 403) notifyUploadForbidden();
                 reject(new Error(xhr.statusText));
                 return;
             }
