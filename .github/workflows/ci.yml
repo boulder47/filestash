@@ -10,6 +10,12 @@ permissions:
 jobs:
   build-test:
     runs-on: ubuntu-latest
+    # The fork ships a CGO-free binary, so build and test CGO-free too. This
+    # also selects the pure-Go path in packages that have a cgo variant (e.g.
+    # pkg/compress, whose cgo.go needs the brotli C headers that aren't on the
+    # runner) — matching production and keeping `go test ./server/pkg/...` green.
+    env:
+      CGO_ENABLED: "0"
     steps:
       - uses: actions/checkout@v4
 
