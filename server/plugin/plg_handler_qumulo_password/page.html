@@ -1,0 +1,62 @@
+<h1>Change password</h1>
+<p>
+  {{if .Username}}
+    Signed in as <strong>{{.Username}}</strong>. Enter your current password to confirm, then choose a new one.
+  {{else}}
+    You need to be signed in with your storage account to change your password.
+  {{end}}
+</p>
+<form id="qumulo-password-form" autocomplete="off">
+  <input type="text" name="username" value="{{.Username}}" autocomplete="username" hidden>
+  <input type="password" name="current_password" placeholder="Current password" autocomplete="current-password" required>
+  <input type="password" name="new_password" placeholder="New password" autocomplete="new-password" minlength="{{.MinLength}}" required>
+  <input type="password" name="confirm_password" placeholder="Confirm new password" autocomplete="new-password" minlength="{{.MinLength}}" required>
+  <button type="submit" id="qumulo-password-submit">Change password</button>
+  <p id="qumulo-password-msg" role="status" aria-live="polite" style="min-height:1.2em;margin-top:12px;"></p>
+</form>
+<script>
+(function () {
+  var form = document.getElementById("qumulo-password-form");
+  var btn = document.getElementById("qumulo-password-submit");
+  var msg = document.getElementById("qumulo-password-msg");
+  if (!form) return;
+  function show(text, ok) {
+    msg.textContent = text;
+    msg.style.color = ok ? "#2b8a3e" : "#c92a2a";
+  }
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var current = form.current_password.value;
+    var next = form.new_password.value;
+    var confirm = form.confirm_password.value;
+    if (next !== confirm) { show("The new passwords do not match.", false); return; }
+    btn.disabled = true;
+    show("Changing password...", true);
+    fetch(location.href, {
+      method: "POST",
+      credentials: "same-origin",
+      headers: {
+        "Content-Type": "application/json",
+        "Accept": "application/json",
+        "X-Requested-With": "XmlHttpRequest"
+      },
+      body: JSON.stringify({
+        current_password: current,
+        new_password: next,
+        confirm_password: confirm
+      })
+    })
+      .then(function (r) { return r.json().then(function (b) { return { ok: r.ok, body: b }; }); })
+      .then(function (res) {
+        if (res.ok && res.body && res.body.status === "ok") {
+          form.reset();
+          show(res.body.result || "Password changed.", true);
+        } else {
+          show((res.body && res.body.message) || "Could not change your password.", false);
+        }
+      })
+      .catch(function () { show("Network error. Please try again.", false); })
+      .finally(function () { btn.disabled = false; });
+  });
+})();
+</script>
