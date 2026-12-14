@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"compress/gzip"
 	"encoding/json"
+	"html"
 	"net/http"
 	"strings"
 	"sync"
@@ -129,6 +130,19 @@ func Page(stuff string) string {
 	if strings.Contains(stuff, "</form>") {
 		stuff += "<script>new URLSearchParams(location.search).forEach((value, name) => ($el = document.querySelector(`form [name=\"${name}\"]`)) && ($el.value = value))</script>"
 	}
+	// feature: branding header (custom logo + brand name) on server-rendered
+	// pages such as the login form. Configured in the admin under general.logo /
+	// general.name.
+	brandName := Config.Get("general.name").String()
+	brandLogo := strings.TrimSpace(Config.Get("general.logo").String())
+	brand := `<div class="common_branding">`
+	if brandLogo != "" {
+		brand += `<img class="common_branding_logo" src="` + html.EscapeString(brandLogo) + `" alt="` + html.EscapeString(brandName) + `" />`
+	}
+	if brandName != "" {
+		brand += `<div class="common_branding_name">` + html.EscapeString(brandName) + `</div>`
+	}
+	brand += `</div>`
 	return `<!DOCTYPE html>
 <html>
   <head>
@@ -147,10 +161,13 @@ func Page(stuff string) string {
       input:not([type="checkbox"]), textarea { display: block; margin: 8px 0; border: none; outline: none; padding: 13px 15px; box-shadow: 2px 2px 2px rgb(0 0 0 / 1%); min-width: 100%; max-width: 100%; max-height: 80px; box-sizing: border-box; border-radius: 2px; }
       input, textarea, body { color: #313538; }
       input, textarea, button { font-size: inherit; }
+      .common_branding { text-align: center; max-width: 450px; margin: 0 auto 25px; padding: 0 10px; }
+      .common_branding_logo { max-height: 80px; max-width: 240px; width: auto; height: auto; object-fit: contain; }
+      .common_branding_name { font-size: 28px; font-weight: 200; line-height: 1em; margin-top: 12px; color: #313538; }
     </style>
   </head>
   <body class="common_response_page">
-    ` + stuff + `
+    ` + brand + stuff + `
     <style>
       ` + Hooks.Get.CSS() + `
       ` + Config.Get("general.custom_css").String() + `
