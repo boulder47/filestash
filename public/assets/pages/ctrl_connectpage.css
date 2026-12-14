@@ -6,3 +6,24 @@
 .dark-mode .component_page_connect{
     background: var(--bg-color);
 }
+.component_page_connect .component_brand{
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 20px;
+    text-align: center;
+}
+.component_page_connect .component_brand_logo{
+    max-height: 72px;
+    max-width: 240px;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+}
+.component_page_connect .component_brand_name{
+    font-size: 1.6em;
+    font-weight: 500;
+    color: var(--color);
+}
