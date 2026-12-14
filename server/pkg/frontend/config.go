@@ -39,6 +39,7 @@ func PublicConfigHandler(ctx *App, res http.ResponseWriter, req *http.Request) {
 		EnableSearch            bool              `json:"enable_search"`
 		EnableShare             bool              `json:"enable_share"`
 		EnableTags              bool              `json:"enable_tags"`
+		QumuloPassword          bool              `json:"qumulo_password"`
 	}{
 		Editor:                  Config.Get("general.editor").String(),
 		License:                 LICENSE,
@@ -90,5 +91,6 @@ func PublicConfigHandler(ctx *App, res http.ResponseWriter, req *http.Request) {
 		EnableSearch:     Hooks.Get.SearchEngine() != nil,
 		EnableShare:      Config.Get("features.share.enable").Bool(),
 		EnableTags:       Hooks.Get.Metadata() != nil,
+		QumuloPassword:   Config.Get("features.qumulo_password.enable").Bool(),
 	})
 }

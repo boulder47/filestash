@@ -33,6 +33,7 @@ class ComponentBreadcrumb extends HTMLElement {
                 <div class="ul">
                     <img alt="sidebar-open" class="hidden" src="data:image/svg+xml;base64,PHN2ZwogICB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciCiAgIHZpZXdCb3g9IjAgMCAxNiAxNiIKICAgd2lkdGg9IjE2IgogICBoZWlnaHQ9IjE2IgogICBmaWxsPSIjN2Y3ZjdmIj4KICA8cGF0aAogICAgIGQ9Im0gNi45MjY1NTM2LDguMTc3IC0yLjM5NiwyLjM5NiBhIDAuMjUsMC4yNSAwIDAgMSAtMC40MjcsLTAuMTc3IFYgNS42MDQgYSAwLjI1LDAuMjUgMCAwIDEgMC40MjcsLTAuMTc3IGwgMi4zOTYsMi4zOTYgYSAwLjI1LDAuMjUgMCAwIDEgMCwwLjM1NCB6IiAvPgogIDxwYXRoCiAgICAgZD0iTTAgMS43NUMwIC43ODQuNzg0IDAgMS43NSAwaDEyLjVDMTUuMjE2IDAgMTYgLjc4NCAxNiAxLjc1djEyLjVBMS43NSAxLjc1IDAgMCAxIDE0LjI1IDE2SDEuNzVBMS43NSAxLjc1IDAgMCAxIDAgMTQuMjVabTEuNzUtLjI1YS4yNS4yNSAwIDAgMC0uMjUuMjV2MTIuNWMwIC4xMzguMTEyLjI1LjI1LjI1SDkuNXYtMTNabTEyLjUgMTNhLjI1LjI1IDAgMCAwIC4yNS0uMjVWMS43NWEuMjUuMjUgMCAwIDAtLjI1LS4yNUgxMXYxM1oiIC8+Cjwvc3ZnPgo=">
                     <span data-bind="path" role="status"></span>
+                    <div class="li component_password">${this.__htmlPasswordChange()}</div>
                     <div class="li component_logout">${this.__htmlLogout()}</div>
                 </div>
             </div>
@@ -199,6 +200,16 @@ class ComponentBreadcrumb extends HTMLElement {
                 $path.classList.remove("highlight");
             };
         });
+    }
+
+    __htmlPasswordChange() {
+        if (window.self !== window.top) return ""; // not from an iframe
+        if (getConfig("qumulo_password") !== true) return ""; // feature disabled
+        return `
+            <a href="${toHref("/password")}" draggable="false" aria-label="${safe(t("Change password"))}" title="${safe(t("Change password"))}">
+                <img class="component_icon" draggable="false" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0iIzZmNmY2ZiI+PHBhdGggZD0iTTE0IDJhNyA3IDAgMCAwLTYuNzQgOC45M0wyIDE2LjE5VjIyaDUuODFsLjctLjd2LTIuMWgyLjFsMS40LTEuNHYtMi4xaDIuMWwuNTgtLjU4QTcgNyAwIDEgMCAxNCAyWm0zLjIgNi4zYTEuNiAxLjYgMCAxIDEgMC0zLjIgMS42IDEuNiAwIDAgMSAwIDMuMloiLz48L3N2Zz4K" alt="key">
+            </a>
+        `;
     }
 
     __htmlLogout() {

@@ -38,6 +38,13 @@
 .component_breadcrumb .component_logout .component_icon {
     height: 20px;
 }
+.component_breadcrumb .component_password {
+    align-self: center;
+    padding-right: 10px;
+}
+.component_breadcrumb .component_password .component_icon {
+    height: 20px;
+}
 .component_breadcrumb .component_saving {
     padding-left: 1px;
 }
