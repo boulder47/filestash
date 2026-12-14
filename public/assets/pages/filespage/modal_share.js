@@ -166,10 +166,10 @@ async function ctrlListShares(render, { load, remove, all, formLinks }) {
                     </div>
                 </div>
             `);
-            qsa($share, ".copy").forEach(($el) => $el.onclick = () => {
+            qsa($share, ".copy").forEach(($el) => $el.onclick = async() => {
                 const link = location.origin + forwardURLParams(toHref(`/s/${shareObj.id}`), ["share"]);
-                copyToClipboard(link);
-                notification.info(t("The link was copied in the clipboard"));
+                if (await copyToClipboard(link)) notification.info(t("The link was copied in the clipboard"));
+                else notification.error(t("Couldn't copy the link to the clipboard"));
             });
             qs($share, `[alt="delete"]`).onclick = async() => {
                 $share.remove();
@@ -317,9 +317,14 @@ async function ctrlCreateShare(render, { save, formState }) {
             }, { id, path: form.get("path") });
             $copy.setAttribute("src", IMAGE.LOADING);
             const link = location.origin + forwardURLParams(toHref(`/s/${id}`), ["share"]);
-            await save(body);
-            copyToClipboard(link);
-            notification.info(t("The link was copied in the clipboard"));
+            // start the copy inside the click and hand it the pending link: a copy made
+            // only after `await save()` loses the click's user activation once the save
+            // is slow (Chrome: ~5s, Safari: any network wait) and silently does nothing
+            if (await copyToClipboard(save(body).then(() => link))) {
+                notification.info(t("The link was copied in the clipboard"));
+            } else {
+                notification.error(t("The link was created but couldn't be copied, click it in the list to copy it"));
+            }
         }),
         rxjs.catchError((err) => {
             $copy.setAttribute("src", IMAGE.COPY);
@@ -368,15 +373,45 @@ function compactURL(url, max = 38) {
     return "..." + host.substring(host.length - room + 3) + pathname;
 }
 
-export function copyToClipboard(str) {
-    if (!str) return;
-    const $input = document.createElement("input");
-    $input.setAttribute("type", "text");
-    $input.setAttribute("style", "position: absolute; top:0;left:0;background:red");
-    $input.setAttribute("display", "none");
-    document.body.appendChild($input);
-    $input.value = str;
-    $input.select();
-    document.execCommand("copy");
-    $input.remove();
+/**
+ * Copy text to the clipboard. `text` may be a promise: call this synchronously from
+ * the click handler and the browser keeps the click's user activation while the value
+ * resolves. Resolves to whether the copy happened; rejects if `text` rejects.
+ * @param {string | Promise<string>} text
+ * @returns {Promise<boolean>}
+ */
+export async function copyToClipboard(text) {
+    // async clipboard API (secure contexts only: https or localhost)
+    if (window.isSecureContext && navigator.clipboard && typeof ClipboardItem === "function") {
+        try {
+            await navigator.clipboard.write([new ClipboardItem({
+                "text/plain": Promise.resolve(text).then((str) => new Blob([str], { type: "text/plain" })),
+            })]);
+            return true;
+        } catch (err) { /* fallback below, and `await text` rethrows if `text` itself failed */ }
+    }
+    const str = await text;
+    if (!str) return false;
+    if (window.isSecureContext && navigator.clipboard) {
+        try {
+            await navigator.clipboard.writeText(str);
+            return true;
+        } catch (err) { /* fallback below */ }
+    }
+    // legacy path, needed for plain http deployments
+    const $focus = document.activeElement;
+    const $textarea = document.createElement("textarea");
+    $textarea.value = str;
+    $textarea.setAttribute("readonly", "");
+    $textarea.setAttribute("style", "position:fixed;top:0;left:0;opacity:0;pointer-events:none;");
+    document.body.appendChild($textarea);
+    $textarea.select();
+    $textarea.setSelectionRange(0, str.length); // iOS ignores select()
+    let ok = false;
+    try {
+        ok = document.execCommand("copy");
+    } catch (err) { /* ok stays false */ }
+    $textarea.remove();
+    if ($focus instanceof HTMLElement) $focus.focus({ preventScroll: true });
+    return ok;
 }
