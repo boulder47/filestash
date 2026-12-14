@@ -129,6 +129,37 @@
     border: 2px dashed!important;
 }
 
+/*******************************/
+/* COMPONENT: WINDOW DROPZONE  */
+[is="component_window_dropzone"] {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.35);
+    /* let the drop event reach the page underneath and avoid dragenter/leave
+       flicker from the overlay appearing under the cursor */
+    pointer-events: none;
+}
+[is="component_window_dropzone"].hidden {
+    display: none;
+}
+[is="component_window_dropzone"] .window_dropzone_inner {
+    padding: 40px 60px;
+    border: 3px dashed #f2f2f2;
+    border-radius: 10px;
+    background: rgba(0, 0, 0, 0.25);
+    color: #f2f2f2;
+    font-size: 1.3rem;
+    text-align: center;
+}
+[is="component_window_dropzone"].denied .window_dropzone_inner {
+    border-color: #e86f6f;
+    color: #e86f6f;
+}
+
 /**************************/
 /* COMPONENT: FILE UPLOAD */
 .component_mobilefileupload {
