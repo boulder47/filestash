@@ -50,32 +50,36 @@ func init() {
 }
 
 func declareConfig() {
-	schemaBool := func(key, id, desc string, def bool) {
+	// NOTE: do not set f.Id. In the admin form builder a field carrying an "id"
+	// is treated as a hidden toggle-target and is only rendered when a sibling
+	// field references it via "target"; setting it makes the whole section
+	// render empty. Leaving Id unset makes each field a normal visible input.
+	schemaBool := func(key, name, desc string, def bool) {
 		Config.Get(key).Schema(func(f *FormElement) *FormElement {
 			if f == nil {
 				f = &FormElement{}
 			}
-			f.Id, f.Name, f.Type, f.Default = id, id, "boolean", def
+			f.Name, f.Type, f.Default = name, "boolean", def
 			f.Description = desc
 			return f
 		})
 	}
-	schemaString := func(key, id, desc string, def string) {
+	schemaString := func(key, name, desc string, def string) {
 		Config.Get(key).Schema(func(f *FormElement) *FormElement {
 			if f == nil {
 				f = &FormElement{}
 			}
-			f.Id, f.Name, f.Type, f.Default = id, id, "text", def
+			f.Name, f.Type, f.Default = name, "text", def
 			f.Description = desc
 			return f
 		})
 	}
-	schemaNumber := func(key, id, desc string, def int) {
+	schemaNumber := func(key, name, desc string, def int) {
 		Config.Get(key).Schema(func(f *FormElement) *FormElement {
 			if f == nil {
 				f = &FormElement{}
 			}
-			f.Id, f.Name, f.Type, f.Default = id, id, "number", def
+			f.Name, f.Type, f.Default = name, "number", def
 			f.Description = desc
 			return f
 		})
