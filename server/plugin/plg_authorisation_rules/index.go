@@ -42,7 +42,7 @@ func declareConfig() {
 		if f == nil {
 			f = &FormElement{}
 		}
-		f.Id, f.Name, f.Type, f.Default = "authorisation_enable", "enable", "boolean", false
+		f.Name, f.Type, f.Default = "enable", "boolean", false
 		f.Description = "Enable per-directory authorisation rules (off = no enforcement)"
 		return f
 	})
@@ -50,7 +50,7 @@ func declareConfig() {
 		if f == nil {
 			f = &FormElement{}
 		}
-		f.Id, f.Name, f.Type, f.Default = "authorisation_default", "default", "select", "allow"
+		f.Name, f.Type, f.Default = "default", "select", "allow"
 		f.Opts = []string{"allow", "deny"}
 		f.Description = "Decision when no rule matches"
 		return f
@@ -59,7 +59,7 @@ func declareConfig() {
 		if f == nil {
 			f = &FormElement{}
 		}
-		f.Id, f.Name, f.Type, f.Default = "authorisation_rules", "rules", "text", ""
+		f.Name, f.Type, f.Default = "rules", "text", ""
 		f.Description = `JSON, e.g. [{"users":["alice"],"paths":["/finance"],"actions":["*"],"effect":"deny"}]`
 		return f
 	})

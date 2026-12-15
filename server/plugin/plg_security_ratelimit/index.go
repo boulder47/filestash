@@ -89,7 +89,7 @@ func declareConfig() {
 		if f == nil {
 			f = &FormElement{}
 		}
-		f.Id, f.Name, f.Type, f.Default = "auth_lockout", "auth_lockout", "boolean", true
+		f.Name, f.Type, f.Default = "auth_lockout", "boolean", true
 		f.Description = "Lock out a client IP after repeated failed logins (brute-force protection)"
 		return f
 	})
@@ -97,7 +97,7 @@ func declareConfig() {
 		if f == nil {
 			f = &FormElement{}
 		}
-		f.Id, f.Name, f.Type, f.Default = "auth_lockout_max", "auth_lockout_max", "number", defaultMaxAttempts
+		f.Name, f.Type, f.Default = "auth_lockout_max", "number", defaultMaxAttempts
 		f.Description = "Failed logins from one IP before lockout"
 		return f
 	})
@@ -105,7 +105,7 @@ func declareConfig() {
 		if f == nil {
 			f = &FormElement{}
 		}
-		f.Id, f.Name, f.Type, f.Default = "auth_lockout_minutes", "auth_lockout_minutes", "number", defaultLockoutMinutes
+		f.Name, f.Type, f.Default = "auth_lockout_minutes", "number", defaultLockoutMinutes
 		f.Description = "Lockout duration (and failure window) in minutes"
 		return f
 	})
