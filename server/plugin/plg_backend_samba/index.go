@@ -24,7 +24,6 @@ func init() {
 			if f == nil {
 				f = &FormElement{}
 			}
-			f.Id = "samba_healthcheck"
 			f.Name = "healthcheck"
 			f.Type = "boolean"
 			f.Default = true
@@ -35,7 +34,6 @@ func init() {
 			if f == nil {
 				f = &FormElement{}
 			}
-			f.Id = "samba_ls_cache_seconds"
 			f.Name = "ls_cache_seconds"
 			f.Type = "number"
 			f.Default = defaultLsCacheSeconds

@@ -118,7 +118,6 @@ func declareConfig() {
 		if f == nil {
 			f = &FormElement{}
 		}
-		f.Id = "audit_retention_days"
 		f.Name = "retention_days"
 		f.Type = "number"
 		f.Default = defaultRetentionDays
@@ -129,7 +128,6 @@ func declareConfig() {
 		if f == nil {
 			f = &FormElement{}
 		}
-		f.Id = "audit_max_entries"
 		f.Name = "max_entries"
 		f.Type = "number"
 		f.Default = defaultMaxEntries
