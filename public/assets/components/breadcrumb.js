@@ -6,6 +6,7 @@ import assert from "../lib/assert.js";
 import { settingsSave } from "../lib/store.js";
 import { get as getConfig } from "../model/config.js";
 import { loadCSS } from "../helpers/loader.js";
+import t from "../locales/index.js";
 
 import { extractPath, isDir, isNativeFileUpload } from "../pages/filespage/helper.js";
 import { mv as mv$ } from "../pages/filespage/model_files.js";
