@@ -207,7 +207,7 @@ class ComponentBreadcrumb extends HTMLElement {
         if (window.self !== window.top) return ""; // not from an iframe
         if (getConfig("qumulo_password") !== true) return ""; // feature disabled
         return `
-            <a href="${toHref("/password")}" draggable="false" aria-label="${safe(t("Change password"))}" title="${safe(t("Change password"))}">
+            <a href="${toHref("/api/qumulo/password")}" draggable="false" aria-label="${safe(t("Change password"))}" title="${safe(t("Change password"))}">
                 <img class="component_icon" draggable="false" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0iIzZmNmY2ZiI+PHBhdGggZD0iTTE0IDJhNyA3IDAgMCAwLTYuNzQgOC45M0wyIDE2LjE5VjIyaDUuODFsLjctLjd2LTIuMWgyLjFsMS40LTEuNHYtMi4xaDIuMWwuNTgtLjU4QTcgNyAwIDEgMCAxNCAyWm0zLjIgNi4zYTEuNiAxLjYgMCAxIDEgMC0zLjIgMS42IDEuNiAwIDAgMSAwIDMuMloiLz48L3N2Zz4K" alt="key">
             </a>
         `;

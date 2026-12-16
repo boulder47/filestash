@@ -21,6 +21,8 @@ func handlePage(ctx *App, res http.ResponseWriter, req *http.Request) {
 		SendErrorResult(res, ErrNotFound)
 		return
 	}
+	res.Header().Set("Content-Type", "text/html; charset=utf-8")
+	res.Header().Set("Cache-Control", "no-store")
 	username := ctx.Session["username"]
 	template.
 		Must(template.New("qumulo_password").Parse(Page(pageHTML))).

@@ -39,12 +39,20 @@ const (
 func init() {
 	Hooks.Register.Onload(declareConfig)
 	Hooks.Register.HttpEndpoint(func(r *mux.Router) error {
-		// The page (GET, HTML) and the change endpoint (POST, JSON) share one
-		// route. SessionStart + LoggedInOnly guarantee we have the current
-		// user's SMB session, so the page is never reachable anonymously.
-		m := []Middleware{ApiHeaders, SessionStart, LoggedInOnly, SecureOrigin, PluginInjector}
-		r.HandleFunc(WithBase("/password"), NewMiddlewareChain(handlePage, m)).Methods("GET")
-		r.HandleFunc(WithBase("/password"), NewMiddlewareChain(handleChange, m)).Methods("POST")
+		// The route lives under /api/ on purpose: the Filestash auth cookie is
+		// scoped to COOKIE_PATH (/api/), so a path outside it would receive no
+		// cookie on a top-level navigation and SessionStart would reject it
+		// ("Not authorised"). SessionStart + LoggedInOnly guarantee we have the
+		// current user's SMB session, so the page is never reachable anonymously.
+		//
+		// GET renders the HTML form: no SecureOrigin, because a top-level
+		// navigation does not send X-Requested-With and rendering a form is
+		// safe. POST performs the state change: it keeps SecureOrigin (the page
+		// fetch sends X-Requested-With) plus the re-auth check in the handler.
+		pageChain := []Middleware{SessionStart, LoggedInOnly, PluginInjector}
+		apiChain := []Middleware{ApiHeaders, SessionStart, LoggedInOnly, SecureOrigin, PluginInjector}
+		r.HandleFunc(WithBase("/api/qumulo/password"), NewMiddlewareChain(handlePage, pageChain)).Methods("GET")
+		r.HandleFunc(WithBase("/api/qumulo/password"), NewMiddlewareChain(handleChange, apiChain)).Methods("POST")
 		return nil
 	})
 }
