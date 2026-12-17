@@ -48,6 +48,28 @@ services:
     volumes:
       - filestash_state:/app/data/state/
 
+  # Optional HTTPS reverse proxy (profile "https"). Caddy terminates TLS with a
+  # self-signed local cert (`tls internal`) and forwards to the app, so you can
+  # test over https without buying/creating a cert. Start it with:
+  #
+  #   docker compose -f docker/docker-compose.fork.yml --profile https up -d
+  #
+  # Edit docker/Caddyfile first to set your hostname/IP. Then open
+  # https://<that-host> (your browser warns once about the self-signed cert).
+  # In Filestash admin, set the app host to the https URL so cookies/redirects
+  # use https. See docker/Caddyfile for details.
+  caddy:
+    image: caddy:2
+    profiles: ["https"]
+    container_name: filestash-caddy
+    restart: unless-stopped
+    ports:
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
   # Optional local SMB target (profile "smbtest"). Image config may need tweaking
   # for your platform; the real validation target is your NAS.
   samba:
@@ -69,3 +91,7 @@ volumes:
     external: true
     name: docker_filestash_state
   samba_share: {}
+  # Caddy's CA + certs and its runtime config (profile "https"). Normal local
+  # volumes — safe to recreate; `down -v` just regenerates the local CA.
+  caddy_data: {}
+  caddy_config: {}

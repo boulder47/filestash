@@ -1,0 +1,28 @@
+# Caddy reverse proxy for local HTTPS testing of the fork.
+#
+# Used by the optional "https" profile in docker-compose.fork.yml. Caddy mints
+# and trusts its own local CA certificate (`tls internal`), so you don't have to
+# create or buy a cert to test HTTPS.
+#
+# EDIT the site line below: list the hostname(s) and/or IP you reach the server
+# on. Multiple addresses are space-separated. Examples:
+#
+#   nas.blueflame47 192.168.1.50 {
+#   or just:
+#   :443 {
+#
+# After `docker compose ... --profile https up -d`, open https://<that-host>.
+# Your browser warns once about the self-signed cert. To silence it, trust
+# Caddy's root once:
+#
+#   docker compose -f docker/docker-compose.fork.yml cp caddy:/data/caddy/pki/authorities/local/root.crt .
+#
+# then import root.crt into your OS/browser trust store.
+#
+# NOTE: `app` is the Filestash service name in docker-compose.fork.yml; 8334 is
+# its internal port. Leave that line as-is unless you rename the service.
+
+nas.blueflame47 {
+	tls internal
+	reverse_proxy app:8334
+}
