@@ -70,6 +70,21 @@ services:
       - caddy_data:/data
       - caddy_config:/config
 
+  # Optional document-preview converter (profile "office"). Gotenberg wraps
+  # LibreOffice and converts Office / LibreOffice / Apple iWork documents to PDF
+  # for the office_preview viewer plugin. It is off by default; start it with:
+  #
+  #   docker compose -f docker/docker-compose.fork.yml --profile office up -d
+  #
+  # Then in Filestash admin > features, enable "office_preview" and set the
+  # server to http://gotenberg:3000 (the app reaches it on the compose network).
+  gotenberg:
+    image: gotenberg/gotenberg:8
+    profiles: ["office"]
+    container_name: filestash-gotenberg
+    restart: unless-stopped
+    # No published port: only the app needs to reach it, over the compose network.
+
   # Optional local SMB target (profile "smbtest"). Image config may need tweaking
   # for your platform; the real validation target is your NAS.
   samba:
