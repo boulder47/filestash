@@ -83,6 +83,7 @@
 	"fts": "image/fits",
 	"flac": "audio/flac",
 	"flv": "video/x-flv",
+	"fodg": "application/vnd.oasis.opendocument.graphics",
 	"form": "application/x-form",
 	"geojson": "application/geo+json",
 	"gif": "image/gif",

@@ -6,7 +6,7 @@ the fly and showing the result in Filestash's built-in PDF viewer.
 Covers:
 
 - **Microsoft Office** — `.doc` `.docx` `.xls` `.xlsx` `.ppt` `.pptx` (+ `.rtf`)
-- **LibreOffice / OpenDocument** — `.odt` `.ods` `.odp`
+- **LibreOffice / OpenDocument** — `.odt` `.ods` `.odp` `.odg` `.fodg` (Drawings)
 - **Apple iWork** — `.pages` `.numbers` `.key`
 
 iWork preview is only possible because the conversion is done by LibreOffice
