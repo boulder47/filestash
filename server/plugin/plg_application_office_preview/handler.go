@@ -35,6 +35,7 @@ var Overrides = `
         mime === "application/vnd.oasis.opendocument.text" ||
         mime === "application/vnd.oasis.opendocument.spreadsheet" ||
         mime === "application/vnd.oasis.opendocument.presentation" ||
+        mime === "application/vnd.oasis.opendocument.graphics" ||
         mime === "application/excel" || mime === "application/vnd.ms-excel" ||
         mime === "application/powerpoint" || mime === "application/vnd.ms-powerpoint" ||
         mime === "application/vnd.apple.pages" ||
